@@ -1,3 +1,4 @@
+import { positions } from "../engine/actions";
 import { migrate } from "./migration";
 import { guide } from "../ui/guide";
 import { start } from "../engine/dungeon";
@@ -48,13 +49,7 @@ export class Controller {
         return;
       }
       const n = count(s),
-        size =
-          n +
-          Number(
-            s.screen !== "bag" &&
-              s.screen !== "replace" &&
-              s.screen !== "exchange",
-          );
+        size = positions(s);
       const next = structuredClone(s);
       if (delta) next.cursor = (s.cursor + size + delta) % size;
       else if (g === "Double" && ["bag", "sell", "exchange"].includes(s.screen))

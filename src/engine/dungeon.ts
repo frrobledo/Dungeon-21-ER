@@ -9,7 +9,7 @@ import { deal, resolve } from "./combat";
 import { hand } from "./poker";
 import { payout } from "./wager";
 import { heal, maxHP } from "./inventory";
-import { show, type GameState, type DungeonNode } from "./state";
+import { statistics, show, type GameState, type DungeonNode } from "./state";
 /** Sample each path separately, allowing duplicate kinds and enemies. */
 export function routes(s: GameState): DungeonNode[] {
   const {
@@ -29,6 +29,10 @@ export function routes(s: GameState): DungeonNode[] {
 /** Create a clean first floor and its persisted initial choice set. */
 export function start(seed: number): GameState {
   const s: GameState = {
+    mode: "Standard",
+    contract: "None",
+    cycle: 0,
+    stats: statistics(),
     seed,
     visited: [],
     normalWin: false,

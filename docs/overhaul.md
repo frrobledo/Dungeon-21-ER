@@ -5,3 +5,7 @@ Run `npm run balance` for the seeded study. The baseline uses 4,000 starts per s
 - Conservative won 0.35%, with 1162 mutual deaths and 208.99 mean selections.
 - Adaptive won 30.77%, with 695 mutual deaths and 357.25 mean selections.
 - Avoidance won 14.15%, with 786 mutual deaths and 271.77 mean selections.
+
+## Saves and commands
+
+The v3 journal still reads both historical checksums. Migration initializes partial run statistics and marks active encounters for compatibility. No random values are consumed by migration. In src/engine/actions.ts, `actions(s)` lists commands, `positions(s)` includes explicit pause entries. Double tap pauses or backs out of submenus. Test with `npm test -- storage controller recovery`.

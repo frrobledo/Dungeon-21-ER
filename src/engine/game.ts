@@ -11,32 +11,8 @@ import { buy, chest, choose, shop, trade, reward } from "./economy";
 import { show, type GameState } from "./state";
 export type GameAction =
   { type: "select"; index: number } | { type: "move"; delta: number };
-/** Return the number of game options, excluding the host pause shortcut. */
-export function count(s: GameState) {
-  switch (s.screen) {
-    case "reward":
-      return s.offers.length;
-    case "sell":
-      return s.bag.length + 1;
-    case "exchange":
-      return s.relics.length + 1;
-    case "paths":
-      return 3;
-    case "fight":
-      return 5;
-    case "shop":
-      return s.stock.length + 2;
-    case "bag":
-    case "replace":
-      return s.bag.length + 1;
-    case "event":
-      return events[s.event].choices.length;
-    case "end":
-      return 0;
-    default:
-      return 1;
-  }
-}
+import { count } from "./actions";
+export { count };
 /** Consume all routes together so neither reloading nor a back gesture can reroll. */
 function enter(s: GameState, index: number) {
   const path = s.paths[index];

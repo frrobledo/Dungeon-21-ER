@@ -8,6 +8,8 @@ export interface Player {
   gold: number;
   bag: Item[];
   shield: boolean;
+  net?: boolean;
+  ledger?: number;
 }
 /** Apply healing and return actual HP recovered after capping. */
 export function heal(p: Player, amount: number) {

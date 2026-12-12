@@ -8,6 +8,21 @@ import type { Stream } from "./random";
 import type { Item } from "../content/items";
 export interface CombatState {
   id: number;
+  old?: boolean;
+  elite?: import("./state").Elite;
+  plating?: number;
+  extraBlock?: number;
+  nextBlock?: number;
+  read?: boolean;
+  spoon?: boolean;
+  nextPeek?: boolean;
+  sleeve?: boolean;
+  cheated?: boolean;
+  sand?: boolean;
+  doubleDown?: boolean;
+  stake?: number;
+  prize?: number;
+
   turn: number;
   armor: number;
   stolen: number;
