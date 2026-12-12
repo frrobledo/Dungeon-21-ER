@@ -1,3 +1,4 @@
+import { InputGate, nativeCall } from "./platform/recovery";
 import { waitForEvenAppBridge } from "@evenrealities/even_hub_sdk";
 import { Display, listen } from "./platform/bridge";
 import { Controller, type Gesture } from "./platform/input";
@@ -20,17 +21,23 @@ async function boot() {
   const preview = new URLSearchParams(location.search).has("preview");
   const bridge = preview ? undefined : await waitForEvenAppBridge();
   const display = bridge && new Display(bridge);
-  let active = true,
-    queue = Promise.resolve(),
-    generation = 0,
+  const gate = new InputGate();
+  const storage: Store = bridge
+    ? {
+        getLocalStorage: (key) => nativeCall(bridge.getLocalStorage(key)),
+        setLocalStorage: (key, value) =>
+          nativeCall(bridge.setLocalStorage(key, value)),
+      }
+    : browser;
+  let queue = Promise.resolve(),
     failed = false;
   const controller = new Controller(
-    new Journal(bridge ?? browser),
+    new Journal(storage),
     () => crypto.getRandomValues(new Uint32Array(1))[0],
     async () => {
       if (bridge) {
-        await bridge.shutDownPageContainer(0);
-        active = false;
+        await nativeCall(bridge.shutDownPageContainer(0));
+        gate.close();
       } else location.reload();
     },
   );
@@ -42,18 +49,21 @@ async function boot() {
   }
   /** Discard stale gestures on suspension. Recover before accepting more input. */
   function send(g?: Gesture) {
-    const stamp = generation;
+    const accepted = gate.accept(g);
+    if (!accepted) return;
+    const { stamp, gesture } = accepted;
     queue = queue
       .then(async () => {
-        if (!active || stamp !== generation) return;
-        if (failed || !g) await controller.load();
-        else await controller.input(g);
-        if (active && generation === stamp)
-          await draw(controller.view(), failed || !g);
+        if (stamp !== gate.generation) return;
+        if (failed || !gesture) await controller.load();
+        else await controller.input(gesture);
+        if (gate.generation === stamp)
+          await draw(controller.view(), failed || !gesture);
         failed = false;
       })
       .catch(async (error) => {
-        generation++;
+        if (stamp !== gate.generation) return;
+        gate.generation++;
         failed = true;
         const page = {
           lines: ["Connection or save error", "Tap to reload last checkpoint"],
@@ -69,9 +79,7 @@ async function boot() {
   }
   if (bridge)
     listen(bridge, send, (on) => {
-      generation++;
-      active = on;
-      if (on) send();
+      if (gate.lifecycle(on)) send();
     });
   document
     .querySelectorAll<HTMLButtonElement>("button")

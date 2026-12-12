@@ -51,7 +51,7 @@ export class Controller {
       else if (g === "Double" && s.screen === "bag")
         act(next, { type: "select", index: n - 1 });
       else if (g === "Double" || s.cursor === n) {
-        await this.commit(next);
+        // Each earlier action was saved before display. Pause only changes the overlay.
         this.set("pause");
         return;
       } else act(next, { type: "select", index: s.cursor });

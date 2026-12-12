@@ -269,6 +269,15 @@ export function overlay(mode: Overlay, index: number, s?: GameState): Page {
       ],
     };
   const actions = menu(mode, s).map((a, i) => mark(a, i, index));
+  // Keep the combat containers and the input target alive through pause and resume.
+  if (
+    mode === "pause" &&
+    s?.combat &&
+    ["fight", "reveal", "round"].includes(s.screen)
+  ) {
+    const fight = page(s);
+    return { ...fight, lines: ["PAUSED", ...actions] };
+  }
   if (mode === "home")
     return { art: -1, lines: ["D U N G E O N   2 1", ...actions] };
   return {
