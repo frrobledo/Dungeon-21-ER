@@ -223,9 +223,16 @@ export function page(s: GameState): Page {
           monsters[m.id].name + "   " + m.hp + " HP",
           (m.attack ? "Attack" : "Defend") + "   /   Card " + rank(m.foe[0]),
           m.hand.map(rank).join(" ") + "   = " + total,
-          ["Hit", "Attack", "Defend", "Bag", "Pause"]
+          [
+            "Hit",
+            "Atk",
+            "Def",
+            "Bag",
+            m.bet || s.gold < 10 ? "-Bet" : "Raise",
+            "Pause",
+          ]
             .map((a, j) => (j === i ? ">" + a : a))
-            .join("  "),
+            .join(" "),
         ],
       };
     }

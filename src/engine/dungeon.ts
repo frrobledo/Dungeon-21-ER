@@ -3,7 +3,8 @@ import { floors } from "../content/floors";
 import { monsters } from "../content/monsters";
 import { roll } from "./random";
 import { deal, resolve } from "./combat";
-import { score } from "./blackjack";
+import { hand } from "./poker";
+import { payout } from "./wager";
 import { heal, maxHP } from "./inventory";
 import { show, type GameState, type DungeonNode } from "./state";
 /** Sample each path separately, allowing duplicate kinds and enemies. */
@@ -48,7 +49,7 @@ export function start(seed: number): GameState {
 }
 /** Focus Attack on a natural or drawn 21 without committing it. */
 export function focusHand(s: GameState) {
-  show(s, "fight", score(s.combat!.hand) === 21 ? 1 : 0);
+  show(s, "fight", hand(s.combat!).total === 21 ? 1 : 0);
 }
 /** Enter a selected fight with floor-specific health or the fixed boss total. */
 export function encounter(s: GameState, id: number) {
@@ -69,6 +70,8 @@ export function encounter(s: GameState, id: number) {
 export function nextRound(s: GameState) {
   const c = s.combat!;
   s.combat = deal(s, c.id, c.hp, c.max, c.defenses);
+  s.combat.bet = c.bet;
+  s.combat.legacy = c.legacy;
   focusHand(s);
 }
 /** Advance exactly once after a noncombat reward or a defeated monster. */
@@ -98,6 +101,12 @@ export function finish(s: GameState, attack: boolean, rest = 0) {
   const c = s.combat!;
   s.rounds++;
   s.message = resolve(s, c, attack, rest);
+  if (c.bet === "open") {
+    const win = payout(hand(c).total, c.final!);
+    earn(s, win);
+    c.bet = "closed";
+    s.message[0] += " C" + (win - 10 >= 0 ? "+" : "") + (win - 10);
+  }
   if (!s.hp) {
     show(s, "end");
     return;

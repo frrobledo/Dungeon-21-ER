@@ -1,3 +1,4 @@
+import { hand } from "./poker";
 import { shuffle, score, rank } from "./blackjack";
 import { intent } from "./enemy-ai";
 import { harm, heal, maxHP, type Player } from "./inventory";
@@ -5,6 +6,12 @@ import type { Stream } from "./random";
 import type { Item } from "../content/items";
 export interface CombatState {
   id: number;
+  bet?: "open" | "closed";
+  legacy?: boolean;
+  saved22?: boolean;
+  changed?: boolean;
+  wild?: number;
+  final?: number;
   hp: number;
   max: number;
   deck: number[];
@@ -70,6 +77,7 @@ export function use(p: Player, c: CombatState, index: number) {
       c.peek = rank(c.deck.at(-1)!);
       break;
     case "coin":
+      c.changed = true;
       c.hand.pop();
       hit(c);
       break;
@@ -113,11 +121,15 @@ export function resolve(
   attack: boolean,
   rest = 0,
 ) {
-  const a = score(c.hand);
+  const h = hand(c),
+    a = h.total;
   while (needsCard(c)) drawEnemy(c);
   let b = score(c.foe);
   if (c.used === "smoke" && b <= 21) b = Math.max(0, b - 5);
-  const { taken, dealt } = duel(a, b, attack, c.attack);
+  c.final = b;
+  let { taken, dealt } = duel(a, b, attack, c.attack);
+  if (dealt) dealt += h.bonus;
+  taken = Math.max(0, taken - h.block);
   const before = p.hp,
     enemy = c.hp;
   const revived = harm(p, taken);

@@ -1,6 +1,7 @@
 import { events } from "../content/events";
 import { hit, use, needsCard, drawEnemy } from "./combat";
-import { score } from "./blackjack";
+import { hand } from "./poker";
+import { raise } from "./wager";
 import { advance, encounter, finish, focusHand, nextRound } from "./dungeon";
 import { buy, chest, choose, shop } from "./economy";
 import { show, type GameState } from "./state";
@@ -12,7 +13,7 @@ export function count(s: GameState) {
     case "paths":
       return 3;
     case "fight":
-      return 4;
+      return 5;
     case "shop":
       return s.stock.length + 2;
     case "bag":
@@ -95,11 +96,14 @@ export function act(s: GameState, action: GameAction, rest = 0) {
       return;
     }
     if (!use(s, c, i)) return;
+  } else if (i === 4) {
+    raise(s);
+    return;
   } else if (i === 3) {
     show(s, "bag");
     return;
   } else if (i === 0) {
-    if (score(c.hand) >= 21) return;
+    if (hand(c).total >= 21) return;
     hit(c);
   } else {
     c.playerAttack = i === 1;
@@ -107,6 +111,6 @@ export function act(s: GameState, action: GameAction, rest = 0) {
     show(s, "reveal");
     return;
   }
-  if (score(c.hand) > 21) show(s, "reveal");
+  if (hand(c).total > 21) show(s, "reveal");
   else focusHand(s);
 }
