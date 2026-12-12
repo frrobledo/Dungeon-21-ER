@@ -66,18 +66,35 @@ export function choose(s: GameState, o: Option) {
   s.hp -= blood;
   const out = o.outcomes[roll(s, o.outcomes.length)];
   if (out.fight) {
+    s.message = [
+      o.label,
+      o.label === "Light the lantern"
+        ? "The light draws a hunter."
+        : "Something blocks your path.",
+    ];
     encounter(s, (s.floor - 1) * 5 + roll(s, 4));
+    show(s, "ambush");
     return;
   }
   show(s, "result");
   s.message = [o.label];
+  if (o.label === "Light the lantern")
+    s.message.push("Warm light closes your wounds.");
   if (out.gold) earn(s, out.gold);
   if (cost || out.gold) s.message.push("Gold " + ((out.gold ?? 0) - cost));
   if (out.hp) {
     const before = s.hp,
       revived = out.hp < 0 ? harm(s, -out.hp) : false;
     if (out.hp > 0) heal(s, out.hp);
-    s.message.push(revived ? "Revived by feather" : "HP " + (s.hp - before));
+    s.message.push(
+      revived
+        ? "Revived by feather"
+        : s.hp === before
+          ? out.hp > 0
+            ? "Already at full HP"
+            : "Shield blocked the hit"
+          : "HP " + (s.hp > before ? "+" : "") + (s.hp - before),
+    );
   }
   if (!s.hp) {
     show(s, "end");

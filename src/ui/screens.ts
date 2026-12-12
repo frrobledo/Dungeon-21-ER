@@ -3,7 +3,7 @@ import { floors } from "../content/floors";
 import { items } from "../content/items";
 import { monsters } from "../content/monsters";
 import { rank, score } from "../engine/blackjack";
-import { usable } from "../engine/combat";
+import { usable, needsCard } from "../engine/combat";
 import { affordable, allowed } from "../engine/economy";
 import type { GameState } from "../engine/state";
 /** A fixed row layout shared by the glasses and phone. -1 denotes the castle. */
@@ -11,6 +11,7 @@ export interface Page {
   lines: string[];
   art?: number;
   stats?: string;
+  detail?: string;
 }
 export type Overlay = "home" | "pause" | "confirm" | "help" | "play";
 export const help = [
@@ -86,31 +87,74 @@ export function page(s: GameState): Page {
       return list(
         "Paths",
         f.name,
-        ...s.paths.map((r, j) =>
-          choice(
-            r.kind +
-              "  /  " +
-              (r.kind === "Combat"
-                ? monsters[r.id].name
-                : r.kind === "Event"
-                  ? events[r.id].name
-                  : r.kind === "Shop"
-                    ? "Merchant"
-                    : "Treasure"),
+        ...s.paths.map((r, j) => {
+          const level = r.kind === "Combat" ? monsters[r.id].difficulty : 0;
+          return choice(
+            j +
+              1 +
+              "   " +
+              r.kind +
+              (level
+                ? "   /   " +
+                  (level <= 1.1 ? "Easy" : level <= 1.3 ? "Medium" : "Hard")
+                : ""),
             j,
-          ),
-        ),
+          );
+        }),
         choice("Pause", 3),
       );
     case "event": {
       const e = events[s.event];
+      return {
+        stats,
+        detail: e.line,
+        lines: [
+          e.name,
+          ...e.choices.map((o, j) => mark(o.label, j, i, allowed(s, o))),
+          choice("Pause", e.choices.length),
+        ],
+      };
+    }
+    case "ambush":
       return list(
-        "Event",
-        e.name,
-        e.line,
-        ...e.choices.map((o, j) => mark(o.label, j, i, allowed(s, o))),
-        choice("Pause", e.choices.length),
+        "Ambush",
+        ...s.message,
+        monsters[c!.id].name + " approaches!",
+        choice("Fight", 0),
+        choice("Pause", 1),
       );
+    case "reveal": {
+      const m = c!,
+        a = score(m.hand),
+        b = score(m.foe),
+        draw = needsCard(m);
+      const action = a > 21 ? "Counter" : m.attack ? "Attack" : "Defend";
+      const status =
+        b > 21
+          ? "BUST"
+          : draw
+            ? "Draw again"
+            : m.used === "smoke"
+              ? "Smoke: " + b + " - 5 = " + (b - 5)
+              : "Stand on " + b;
+      return {
+        stats,
+        art: m.id,
+        lines: [
+          a > 21
+            ? "BUST  +" + rank(m.hand.at(-1)!)
+            : m.playerAttack
+              ? "You attack"
+              : "You defend",
+          "You   " + m.hand.map(rank).join(" ") + " = " + a,
+          action + "   " + m.foe.map(rank).join(" ") + " = " + b,
+          (m.foe.length > 1 ? "Drew " + rank(m.foe.at(-1)!) + "   /   " : "") +
+            status,
+          choice(draw ? "Draw card" : "Resolve", 0) +
+            "    " +
+            choice("Pause", 1),
+        ],
+      };
     }
     case "shop":
       return list(
@@ -139,17 +183,28 @@ export function page(s: GameState): Page {
         ...s.bag.map((k, j) => choice("Swap " + items[k].name, j)),
         choice("Discard new item", s.bag.length),
       );
-    case "bag":
-      return list(
-        "Bag",
-        c!.used
-          ? "Item used this round"
-          : s.bag[i]
-            ? items[s.bag[i]].effect
-            : "One item per round",
-        ...s.bag.map((k, j) => mark(items[k].name, j, i, usable(s, c!, k))),
-        choice("Back", s.bag.length),
-      );
+    case "bag": {
+      const item = s.bag[i];
+      const detail = item
+        ? items[item].effect +
+          (item === "feather"
+            ? ""
+            : c!.used
+              ? " Item already used this round."
+              : usable(s, c!, item)
+                ? ""
+                : " Already at capacity.")
+        : "Return to the fight. You can use one active item per round.";
+      return {
+        stats,
+        detail,
+        lines: [
+          "Bag   " + s.bag.length + "/4",
+          ...s.bag.map((k, j) => mark(items[k].name, j, i, usable(s, c!, k))),
+          choice("Back", s.bag.length),
+        ],
+      };
+    }
     case "fight": {
       const m = c!,
         total = score(m.hand);

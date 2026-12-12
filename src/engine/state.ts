@@ -8,6 +8,8 @@ export interface DungeonNode {
 }
 export type Screen =
   | "paths"
+  | "reveal"
+  | "ambush"
   | "fight"
   | "bag"
   | "round"

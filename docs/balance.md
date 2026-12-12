@@ -2,23 +2,23 @@
 
 Run `npm run balance` with Node 26. The progress bar and JSON reports come from `scripts/balance.test.ts`. For a quick check use `RUNS=200 npm run balance`. All strategies replay the same 10,000 starting seeds via the production reducer. The script aborts on a stalled expedition, negative resources, excess HP or inventory overflow.
 
-## Baseline
+## Baseline with visible enemy draws
 
 | Policy | Cleared I / II / III | Deaths I / II / III | Win | Minutes | Seconds per fight | Rounds per fight | Forced combat paths |
 |---|---|---|---:|---:|---:|---:|---:|
-| Aggressive | 7904 / 1668 / 17 | 2096 / 6236 / 1651 | 0.17% | 7.02 | 38.87 | 3.68 | 27.29% |
-| Conservative | 8921 / 5068 / 1037 | 1079 / 3853 / 4031 | 10.37% | 8.50 | 39.43 | 3.77 | 30.56% |
-| Adaptive | 9471 / 7682 / 3860 | 529 / 1789 / 3822 | 38.60% | 10.12 | 46.16 | 4.01 | 32.29% |
-| Avoidance | 9746 / 8694 / 5386 | 254 / 1052 / 3308 | 53.86% | 9.46 | 51.96 | 4.30 | 33.12% |
+| Aggressive | 5375 / 782 / 7 | 4625 / 4593 / 775 | 0.07% | 8.76 | 68.7 | 3.43 | 25.59% |
+| Conservative | 8421 / 4462 / 924 | 1579 / 3959 / 3538 | 9.24% | 12.79 | 69.08 | 3.72 | 30.11% |
+| Adaptive | 8751 / 6651 / 3300 | 1249 / 2100 / 3351 | 33% | 14.44 | 80.15 | 3.93 | 31.74% |
+| Avoidance | 9412 / 8055 / 5010 | 588 / 1357 / 3045 | 50.1% | 13.65 | 89.48 | 4.26 | 32.84% |
 
 Times estimate four seconds per choice plus one second per swipe, including losses. Real players and Bluetooth latency need device testing. Forced paths count decisions where all three routes are Combat.
 
 | Mean per expedition | Attacks | Defenses | Gold earned | Spent | Left |
 |---|---:|---:|---:|---:|---:|
-| Aggressive | 16.86 | 0 | 149.57 | 2.70 | 146.87 |
-| Conservative | 24.25 | 9.10 | 217.97 | 27.25 | 190.72 |
-| Adaptive | 24.29 | 2.96 | 278.38 | 79.39 | 198.99 |
-| Avoidance | 20.84 | 2.63 | 288.37 | 78.00 | 210.37 |
+| Aggressive | 11.93 | 0 | 100.99 | 1.81 | 99.17 |
+| Conservative | 22.44 | 8.43 | 199.97 | 24.82 | 175.15 |
+| Adaptive | 21.73 | 2.65 | 246.83 | 70.79 | 176.05 |
+| Avoidance | 19.6 | 2.47 | 270.8 | 73.5 | 197.3 |
 
 The aggressive bot seeks combat, hits to 19 and never defends. It rarely reaches shops. Conservative follows the first path and hits to 15. Adaptive values chests and funded shops, draws to 17 or 18 depending on intent, and favors safe events without health costs. Avoidance also seeks options without combat even at a cost. These comparisons vary several behaviors together. They do not measure attacking in isolation.
 
@@ -26,16 +26,16 @@ Later floors skew monster HP toward the top of each published range using `u ** 
 
 ## Variants
 
-An extra 10,000 adaptive runs with 3 HP restored to both defenders won 38.64%. Mutual defense was rare at 0.12 rounds per run. Keep zero recovery. This result cannot rule out intentional stalling.
+An extra 10,000 adaptive runs with 3 HP restored to both defenders won 33.05%. Mutual defense was rare at 0.11 rounds per run. Keep zero recovery. This result cannot rule out intentional stalling.
 
 Each remaining experiment automatically discards one item type from the adaptive player's bag, including purchased copies. These reflect inventory and decision changes as well as direct item effects.
 
 | Discarded item | Uses in baseline | Win without item |
 |---|---:|---:|
-| Small Potion | 15948 | 33.33% |
-| Large Potion | 8507 | 28.37% |
-| Smoke Bomb | 5337 | 38.29% |
-| Iron Shield | 5787 | 37.52% |
-| Lucky Coin | 5292 | 38.16% |
-| Crystal Ball | 8464 | 38.06% |
-| Phoenix Feather | 2208 | 31.57% |
+| Small Potion | 15382 | 27.52% |
+| Large Potion | 7679 | 23.48% |
+| Smoke Bomb | 4803 | 32.46% |
+| Iron Shield | 5235 | 32.02% |
+| Lucky Coin | 4709 | 32.59% |
+| Crystal Ball | 7718 | 32.06% |
+| Phoenix Feather | 2071 | 26.94% |

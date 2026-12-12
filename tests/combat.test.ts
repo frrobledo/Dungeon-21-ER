@@ -18,11 +18,12 @@ test.each([
   [16, 19, false, true, 0, 5],
   [19, 16, false, true, 0, 0],
   [19, 16, false, false, 0, 0],
-  [25, 10, true, false, 0, 8],
+  [25, 10, true, false, 0, 10],
+  [26, 23, true, true, 0, 0],
   [19, 22, true, true, 19, 0],
   [19, 22, false, true, 0, 0],
 ] as const)("duel %i vs %i %s %s", (a, b, x, y, dealt, taken) => {
-  expect(duel(a, b, x, y, 8)).toEqual({ taken, dealt });
+  expect(duel(a, b, x, y)).toEqual({ taken, dealt });
 });
 test("boss enrage and streak limit", () => {
   expect(intent({ rng: 2 }, 9, 22, 45, 2)).toMatchObject({
@@ -42,20 +43,22 @@ test("one item per turn, shield persists until hit, feather catches lethal damag
   expect(use(p, c, 0)).toBe(true);
   expect(use(p, c, 1)).toBe(false);
   c.hand = [9, 9, 9];
-  resolve(p, c, 3, true);
+  c.foe = [10];
+  c.deck = [8];
+  resolve(p, c, true);
   expect(p.hp).toBe(25);
   expect(p.bag).toEqual(["small"]);
-  expect(c.foe).toHaveLength(1);
+  expect(c.foe).toHaveLength(2);
 });
 test("smoke lowers only a legal final hand and leaves busted foes busted", () => {
   const p: Player = { hp: 120, bag: ["smoke"], gold: 0, shield: false };
   const c = deal({ rng: 10 }, 4, 35);
   Object.assign(c, { hand: [9, 7], foe: [9, 9], attack: true });
   use(p, c, 0);
-  resolve(p, c, 1, true);
+  resolve(p, c, true);
   expect([p.hp, c.hp]).toEqual([112, 8]);
   c.foe = [9, 9, 1];
-  resolve(p, c, 1, true);
+  resolve(p, c, true);
   expect(p.hp).toBe(112);
 });
 test("potions respect the cap, ball reveals and coin replaces exactly one card", () => {

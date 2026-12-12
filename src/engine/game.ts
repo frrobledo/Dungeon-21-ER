@@ -1,5 +1,5 @@
 import { events } from "../content/events";
-import { hit, use } from "./combat";
+import { hit, use, needsCard, drawEnemy } from "./combat";
 import { score } from "./blackjack";
 import { advance, encounter, finish, focusHand, nextRound } from "./dungeon";
 import { buy, chest, choose, shop } from "./economy";
@@ -56,6 +56,15 @@ export function act(s: GameState, action: GameAction, rest = 0) {
   const i = action.index;
   if (!Number.isInteger(i) || i < 0 || i >= n) return;
   switch (s.screen) {
+    case "ambush":
+      focusHand(s);
+      return;
+    case "reveal": {
+      const enemy = s.combat!;
+      if (needsCard(enemy)) drawEnemy(enemy);
+      else finish(s, !!enemy.playerAttack, rest);
+      return;
+    }
     case "paths":
       enter(s, i);
       return;
@@ -93,9 +102,11 @@ export function act(s: GameState, action: GameAction, rest = 0) {
     if (score(c.hand) >= 21) return;
     hit(c);
   } else {
-    finish(s, i === 1, rest);
+    c.playerAttack = i === 1;
+    drawEnemy(c);
+    show(s, "reveal");
     return;
   }
-  if (score(c.hand) > 21) finish(s, false, rest);
+  if (score(c.hand) > 21) show(s, "reveal");
   else focusHand(s);
 }

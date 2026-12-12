@@ -176,7 +176,12 @@ function simulate(policy: Policy, rest = 0, discard?: Item) {
       const distance = Math.abs(i - s.cursor);
       const moves = Math.min(distance, options - distance);
       swipes += moves;
-      if (phase === "fight" || phase === "bag" || phase === "round")
+      if (
+        phase === "fight" ||
+        phase === "bag" ||
+        phase === "round" ||
+        phase === "reveal"
+      )
         combatSeconds += 4 + moves;
       if (phase === "paths") {
         paths++;

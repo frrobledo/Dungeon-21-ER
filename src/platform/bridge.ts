@@ -32,7 +32,7 @@ export class Display {
     const lines = rows(p),
       old = this.previous;
     this.previous = undefined;
-    if (force || !old || old.art !== p.art) {
+    if (force || !old || old.art !== p.art || !!old.detail !== !!p.detail) {
       const textObject = lines.map(
         (r, i) =>
           new sdk.TextContainerProperty({
@@ -41,7 +41,7 @@ export class Display {
             xPosition: r.x,
             yPosition: r.y,
             width: r.width,
-            height: 38,
+            height: r.height,
             content: r.content,
             isEventCapture: i === 1 ? 1 : 0,
           }),

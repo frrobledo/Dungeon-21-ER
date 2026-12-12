@@ -94,7 +94,7 @@ export function earn(s: GameState, gold: number) {
 export function finish(s: GameState, attack: boolean, rest = 0) {
   const c = s.combat!;
   s.rounds++;
-  s.message = resolve(s, c, s.floor, attack, rest);
+  s.message = resolve(s, c, attack, rest);
   if (!s.hp) {
     show(s, "end");
     return;

@@ -15,6 +15,7 @@ export interface CombatState {
   defenses: number;
   used?: Item;
   peek?: string;
+  playerAttack?: boolean;
 }
 /** Start another round, carrying forward only enemy health and defense streak. */
 export function deal(
@@ -89,33 +90,34 @@ export function duel(
   b: number,
   attack: boolean,
   enemyAttack: boolean,
-  counter: number,
 ) {
-  if (a > 21) return { taken: counter, dealt: 0 };
+  if (a > 21) return { taken: b > 21 ? 0 : b, dealt: 0 };
   return {
     taken: b > 21 ? 0 : damage(b, a, enemyAttack, attack),
     dealt: damage(a, b, attack, enemyAttack),
   };
 }
+/** Read the profile threshold using the raw total before smoke. */
+export function needsCard(c: CombatState) {
+  return c.foe.length < 2 || score(c.foe) < c.stand;
+}
+/** Reveal the next saved card without applying damage or rolling randomness. */
+export function drawEnemy(c: CombatState) {
+  if (needsCard(c)) c.foe.push(c.deck.pop()!);
+}
 /** Finish the enemy hand and update both participants. Return a readable receipt. */
 export function resolve(
   p: Player,
   c: CombatState,
-  floor: number,
+
   attack: boolean,
   rest = 0,
 ) {
   const a = score(c.hand);
-  if (a <= 21) while (score(c.foe) < c.stand) c.foe.push(c.deck.pop()!);
+  while (needsCard(c)) drawEnemy(c);
   let b = score(c.foe);
   if (c.used === "smoke" && b <= 21) b = Math.max(0, b - 5);
-  const { taken, dealt } = duel(
-    a,
-    b,
-    attack,
-    c.attack,
-    6 + floor * 2 + (c.id % 5 === 4 ? 3 : 0),
-  );
+  const { taken, dealt } = duel(a, b, attack, c.attack);
   const before = p.hp,
     enemy = c.hp;
   const revived = harm(p, taken);
@@ -127,7 +129,9 @@ export function resolve(
   }
   const title =
     a > 21
-      ? "Bust! Counterattack"
+      ? b > 21
+        ? "Both bust! No damage"
+        : "Bust! Counter " + b
       : b > 21
         ? "Enemy bust!"
         : (attack ? "Attack" : "Defend") +
