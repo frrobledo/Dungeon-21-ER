@@ -31,9 +31,18 @@ export function rows(p: Page) {
   const art = p.art !== undefined;
   const result = Array.from({ length: art ? 5 : 7 }, (_, i) => ({
     height: 38,
-    x: p.art === -1 ? (i === 0 ? 207 : 220) : art && i > 0 ? 100 : 12,
+    x: p.art === -1 ? (i === 0 ? 12 : 220) : art && i > 0 ? 100 : 12,
     y: i && art ? 136 + (i - 1) * 38 : i * 41,
-    width: i === 0 ? 300 : p.art === -1 ? 340 : art ? 464 : 558,
+    width:
+      i === 0
+        ? p.art === -1
+          ? 552
+          : 300
+        : p.art === -1
+          ? 340
+          : art
+            ? 464
+            : 558,
     content: p.lines[i] || " ",
   }));
   if (p.art !== -1)

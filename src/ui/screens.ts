@@ -279,7 +279,10 @@ export function overlay(mode: Overlay, index: number, s?: GameState): Page {
     return { ...fight, lines: ["PAUSED", ...actions] };
   }
   if (mode === "home")
-    return { art: -1, lines: ["D U N G E O N   2 1", ...actions] };
+    return {
+      art: -1,
+      lines: ["DUNGEON 21 · THE HOUSE ALWAYS WINS", ...actions],
+    };
   return {
     lines:
       mode === "confirm"
