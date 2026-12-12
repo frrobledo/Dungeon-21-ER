@@ -21,7 +21,7 @@ export const floors = [
     steps: 5,
     min: 22,
     max: 30,
-    boss: 55,
+    boss: 50,
     cut: [60, 80, 90],
     rate: 1.25,
     enemies: [5, 6, 7, 8],

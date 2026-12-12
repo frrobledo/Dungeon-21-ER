@@ -74,3 +74,14 @@ test("route weights and HP intervals hold across all floors", () => {
       expect(Math.abs(actual / 300 - weight)).toBeLessThan(1);
   }
 });
+test("strictly winning lethal attacks preserve a feather before victory recovery", () => {
+  const s = start(4);
+  encounter(s, 1);
+  s.hp = 2;
+  s.bag = ["feather"];
+  Object.assign(s.combat!, { hand: [0, 9], foe: [9, 7], attack: true, hp: 3 });
+  finish(s, true);
+  expect(s.hp).toBe(13);
+  expect(s.bag).toEqual(["feather"]);
+  expect(s.combat!.receipt!.tags).toContain("Last Stand: 1 HP");
+});

@@ -83,7 +83,7 @@ function extra(p: Player, c: CombatState) {
     case "executioner":
       return 10;
     case "ace":
-      return c.value === 2 && !c.cancelled ? 20 : 0;
+      return c.value === 2 && !c.cancelled ? (c.old ? 20 : 12) : 0;
     case "collector":
       return Math.min(10, 2 * Math.floor(p.gold / 25));
     default:
@@ -105,7 +105,7 @@ export function warning(p: Player, c: CombatState): string {
     case "leech":
       return "Item heals 3";
     case "king":
-      return "Tax -" + c.armor * 3;
+      return "Tax " + c.armor + " (-" + c.armor * 3 + ")";
     case "guard":
       return "Armor " + c.armor;
     case "turtle":
@@ -136,9 +136,11 @@ export function warning(p: Player, c: CombatState): string {
       return "21 hits x2";
     case "ace":
       return c.value === 1
-        ? "Combo stops +20"
+        ? "Combo stops +" + (c.old ? 20 : 12)
         : c.value === 2
-          ? "Execute " + plus
+          ? c.cancelled
+            ? "Execute cancelled"
+            : "Execute " + plus
           : "Mark next";
     case "joker":
       return c.turn === 1 ? "Opening" : c.turn % 2 ? "Invert" : "Copy";
@@ -153,8 +155,8 @@ export function warning(p: Player, c: CombatState): string {
         ? "Dealer wins ties"
         : c.phase === 2
           ? c.double
-            ? "Gambler x2"
-            : "Gambler x1"
+            ? "Both x2 now"
+            : "Both x2 next"
           : "Devil combo +8";
   }
 }

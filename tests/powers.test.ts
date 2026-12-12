@@ -94,14 +94,14 @@ test("a pair cancels execution and the low-health cycle skips normal attacks", (
   c.hp = 30;
   modify(s, c, hand(c), 10, 0);
   nextRound(s);
-  expect(warning(s, s.combat!)).toBe("Execute +0");
+  expect(warning(s, s.combat!)).toBe("Execute cancelled");
   nextRound(s);
   expect(s.combat!.value).toBe(1);
 });
 test("Dealer wins tied hands and Gambler cycles until Devil", () => {
   const { s, c } = table(24);
   expect(duel(18, 18, true, true, c.phase === 1)).toEqual({
-    taken: 27,
+    taken: 23,
     dealt: 9,
   });
   c.hp = 80;

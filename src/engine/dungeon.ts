@@ -88,6 +88,7 @@ export function encounter(s: GameState, id: number) {
 export function nextRound(s: GameState) {
   const c = s.combat!;
   s.combat = deal(s, c.id, c.hp, c.max, c.defenses, c.legacy);
+  s.combat.old = c.old;
   s.combat.rescued = c.rescued;
   s.combat.bet = c.bet;
   s.combat.legacy = c.legacy;
@@ -122,6 +123,13 @@ export function finish(s: GameState, attack: boolean, rest = 0) {
   const c = s.combat!;
   s.rounds++;
   s.message = resolve(s, c, attack, rest);
+  const result = c.receipt!,
+    h = hand(c);
+  s.stats.best = Math.max(s.stats.best, result.dealt);
+  s.stats.busts += Number(!h.valid);
+  s.stats.naturals += Number(h.combo === "Blackjack");
+  s.stats.combos += Number(!!h.combo);
+  s.stats.ripostes += Number(!attack && result.base > 0);
   if (c.bet === "open") {
     const win = payout(hand(c).total, c.final!, c.phase === 1);
     earn(s, win);
@@ -138,6 +146,7 @@ export function finish(s: GameState, attack: boolean, rest = 0) {
   }
   s.kills++;
   const boss = c.id === floors[s.floor - 1].chief;
+  if (boss) s.stats.chiefs++;
   let gold = boss
     ? 30 * s.floor
     : Math.round(10 * monsters[c.id].difficulty * floors[s.floor - 1].rate);

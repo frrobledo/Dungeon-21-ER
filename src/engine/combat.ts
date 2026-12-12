@@ -143,11 +143,18 @@ export function use(p: Player, c: CombatState, index: number) {
   return true;
 }
 /** Evaluate outgoing damage from a valid hand against the opposing action. */
-function damage(a: number, b: number, attack: boolean, opposes: boolean) {
-  if (!attack) return 0;
+function damage(
+  a: number,
+  b: number,
+  attack: boolean,
+  opposes: boolean,
+  old: boolean,
+) {
+  if (!attack)
+    return !old && opposes && a > b && b <= 21 ? Math.round(a / 4) : 0;
   if (b > 21) return a;
   if (!opposes) return a > b ? Math.round(a / 4) : 0;
-  return Math.round(a * (a === b ? 1 : a > b ? 1.5 : 0.5));
+  return Math.round(a * (a === b ? 1 : a > b ? (old ? 1.5 : 1.25) : 0.5));
 }
 /** Compute simultaneous damage, with a single compulsory counter on player bust. */
 export function duel(
@@ -156,16 +163,19 @@ export function duel(
   attack: boolean,
   enemyAttack: boolean,
   houseTie = false,
+  old = false,
 ) {
   if (a > 21) return { taken: b > 21 ? 0 : b, dealt: 0 };
   if (houseTie && a === b)
     return {
-      taken: enemyAttack ? Math.round(b * (attack ? 1.5 : 0.25)) : 0,
+      taken: enemyAttack
+        ? Math.round(b * (attack ? (old ? 1.5 : 1.25) : 0.25))
+        : 0,
       dealt: attack && enemyAttack ? Math.round(a / 2) : 0,
     };
   return {
-    taken: b > 21 ? 0 : damage(b, a, enemyAttack, attack),
-    dealt: damage(a, b, attack, enemyAttack),
+    taken: b > 21 ? 0 : damage(b, a, enemyAttack, attack, old),
+    dealt: damage(a, b, attack, enemyAttack, old),
   };
 }
 /** Read the profile threshold using the raw total before smoke. */
@@ -185,7 +195,7 @@ export function resolve(p: Player, c: CombatState, attack: boolean, rest = 0) {
   let b = score(c.foe);
   if ((c.forged || c.used === "smoke") && b <= 21) b = Math.max(0, b - 5);
   c.final = b;
-  let { taken, dealt } = duel(a, b, attack, c.attack, c.phase === 1);
+  let { taken, dealt } = duel(a, b, attack, c.attack, c.phase === 1, c.old);
   const base = dealt,
     incoming = taken,
     tags: string[] = [];
@@ -195,6 +205,16 @@ export function resolve(p: Player, c: CombatState, attack: boolean, rest = 0) {
   ({ taken, dealt } = modify(p, c, h, dealt, taken));
   taken = Math.max(0, taken - block);
   const before = p.hp;
+  if (
+    !c.old &&
+    c.playerAttack &&
+    (a > b || b > 21) &&
+    dealt >= c.hp &&
+    taken - (p.shield ? 10 : 0) >= before
+  ) {
+    tags.push("Last Stand: 1 HP");
+    taken = before - 1 + (p.shield ? 10 : 0);
+  }
   const loss = Math.min(before, Math.max(0, taken - (p.shield ? 10 : 0)));
   if (p.shield && taken) tags.push("Insurance");
   const revived = harm(p, taken);

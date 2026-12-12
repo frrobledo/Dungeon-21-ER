@@ -20,10 +20,11 @@ export const help = [
   ],
   [
     "ATK OR DEF",
-    "Two attacks deal x1.5 and x0.5.",
+    "Two attacks deal x1.25 and x0.5.",
     "Ties deal full damage to both.",
-    "Def blocks equal or lower.",
+    "Higher Def ripostes for 1/4.",
     "Higher attacks deal a quarter.",
+    "Win a lethal Atk to live at 1 HP.",
   ],
   [
     "BEST COMBO ONLY",
@@ -98,8 +99,8 @@ export const powerRules: Record<Power | "legacy", readonly string[]> = {
   executioner: ["A bust adds 10 to its counter."],
   knight: ["A final 21 doubles its damage."],
   ace: [
-    "Attack, mark, execute for +20.",
-    "A combo during mark cancels +20.",
+    "Attack, mark, execute for +12.",
+    "A combo during mark cancels +12.",
     "Below half, skip normal attacks.",
   ],
   joker: ["Opens with an attack.", "Copies your action, then inverts."],

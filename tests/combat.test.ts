@@ -9,14 +9,14 @@ test("52 cards, soft aces and faces", () => {
   expect(score([0, 13, 12])).toBe(12);
 });
 test.each([
-  [19, 16, true, true, 29, 8],
-  [16, 19, true, true, 8, 29],
+  [19, 16, true, true, 24, 8],
+  [16, 19, true, true, 8, 24],
   [17, 17, true, true, 17, 17],
   [19, 16, true, false, 5, 0],
   [16, 16, true, false, 0, 0],
-  [16, 19, true, false, 0, 0],
+  [16, 19, true, false, 0, 5],
   [16, 19, false, true, 0, 5],
-  [19, 16, false, true, 0, 0],
+  [19, 16, false, true, 5, 0],
   [19, 16, false, false, 0, 0],
   [25, 10, true, false, 0, 10],
   [26, 23, true, true, 0, 0],
@@ -56,7 +56,7 @@ test("smoke lowers only a legal final hand and leaves busted foes busted", () =>
   Object.assign(c, { hand: [9, 7], foe: [9, 9], attack: true });
   use(p, c, 0);
   resolve(p, c, true);
-  expect([p.hp, c.hp]).toEqual([112, 8]);
+  expect([p.hp, c.hp]).toEqual([112, 12]);
   c.foe = [9, 9, 1];
   resolve(p, c, true);
   expect(p.hp).toBe(112);

@@ -17,3 +17,7 @@ The compact combat panel in src/ui/screens.ts uses a 180×72 portrait with seven
 ## Automatic reveal and receipts
 
 After Attack, Defend or a bust, src/main.ts schedules one `controller.tick()` 350 ms after the previous display update. Each step is saved before rendering. Pause and suspension cancel the timer. src/engine/receipt.ts formats applied bonuses, HP changes and exceptional tags. Test with `npm test -- reveal recovery controller`.
+
+## Clashes
+
+In src/engine/combat.ts, `duel(a,b,attack,enemyAttack)` rounds winning attacks at 1.25, losers at 0.5 and opposing higher defenses at 0.25. Last Stand applies after mitigation and before Second Chance on strictly winning lethal attacks only. Old encounters keep their original multipliers. Test with `npm test -- combat dungeon powers`.
