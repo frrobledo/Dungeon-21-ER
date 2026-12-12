@@ -1,4 +1,11 @@
 import { roll, type Stream } from "./random";
+/** Return whether an ace supplies ten extra points to the total. */
+export function soft(cards: number[]) {
+  return (
+    score(cards) >
+    cards.reduce((sum, id) => sum + Math.min(10, (id % 13) + 1), 0)
+  );
+}
 /** Shuffle unique card IDs with the supplied run stream. Draw from the end. */
 export function shuffle(s: Stream) {
   const deck = Array.from({ length: 52 }, (_, i) => i);

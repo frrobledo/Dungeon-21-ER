@@ -1,3 +1,5 @@
+import { fightActions } from "../engine/actions";
+import { soft } from "../engine/blackjack";
 import { capacity } from "../engine/inventory";
 import { guide, help, powerRules } from "./guide";
 export { help };
@@ -20,7 +22,7 @@ export interface Page {
   art?: PageArt;
   stats?: string;
   detail?: string;
-  layout?: "encounter";
+  layout?: "encounter" | "combat";
 }
 export type Overlay = "home" | "pause" | "confirm" | "help" | "guide" | "play";
 /** Return menu commands for the current overlay, hiding unavailable saves. */
@@ -153,10 +155,20 @@ export function page(s: GameState): Page {
         layout: "encounter",
         stats,
         art: artId(c!),
-        detail: powerRules[power(c!)].join(" "),
+        detail: powerRules[power(c!)].join(" ") + " Stands " + c!.stand + ".",
         lines: [
           monsters[c!.id].name,
-          s.screen === "ambush" ? s.message.join(". ") : "",
+          s.screen === "ambush"
+            ? s.message.join(". ")
+            : c!.id === f.chief
+              ? [
+                  "Pay your dues.",
+                  "I never fold.",
+                  "Show me your heart.",
+                  "One last mark.",
+                  "Your soul is mine.",
+                ][s.floor - 1]
+              : "",
           choice("Fight", 0),
           choice("Pause", 1),
         ],
@@ -245,48 +257,52 @@ export function page(s: GameState): Page {
       const m = c!,
         h = hand(m);
       const { bonus, block } = effects(s, m, h);
-      const mods = (bonus ? " +" + bonus : "") + (block ? " B" + block : "");
       const effect = [
-        m.peek ? "N " + card(m.deck.at(-1)!) : "",
+        m.peek ? "Next " + card(m.deck.at(-1)!) : "",
         m.forged ? "-5" : "",
-        s.shield ? "I" : "",
+        s.shield ? "Ins" : "",
+        s.net ? "Net" : "",
         m.bet === "open" ? "Bet" : "",
       ]
         .filter(Boolean)
         .join(" ");
-      const cards = m.hand.map(card).join(" ");
-      const value = " = " + h.total + " " + h.combo + mods;
-      const compact = m.hand.map(card).join("");
+      const bar = Math.ceil((m.hp / m.max) * 10);
+      const value =
+        " = " +
+        h.total +
+        (soft(m.hand) ? " soft" : " hard") +
+        " " +
+        h.combo +
+        (bonus ? " Dmg+" + bonus : "") +
+        (block ? " Blk" + block : "");
+      const cards = m.hand.map((k, j) => card(k) + (j === m.wild ? "*" : ""));
       const face =
-        cards.length + value.length <= 38
-          ? cards
-          : compact.length + value.length <= 38
-            ? compact
-            : ".." + m.hand.slice(-5).map(card).join("");
+        cards.join(" ").length + value.length <= 39
+          ? cards.join(" ")
+          : cards.join("").length + value.length <= 40
+            ? cards.join("")
+            : ".." + cards.slice(-3).join("");
       return {
         stats,
         art: artId(m),
+        layout: "combat",
         lines: [
-          i === 4
-            ? m.bet
-              ? "Bet " + m.bet
-              : m.legacy
-                ? "Classic"
-                : "Stake 10 / Pay 25"
-            : (header + " " + effect).trim(),
+          header + " " + effect,
           monsters[m.id].name + " " + m.hp + " HP",
+          "━".repeat(bar) + "─".repeat(10) + "  Stands " + m.stand,
           (m.attack ? "Atk " : "Def ") + card(m.foe[0]) + " / " + warning(s, m),
           face + value,
-          [
-            "Hit",
-            "Atk",
-            "Def",
-            "Bag",
-            m.legacy || m.bet || s.gold < 10 ? "-Bet" : "Raise",
-            "Pause",
-          ]
-            .map((a, j) => (j === i ? ">" + a : a))
-            .join(" "),
+          fightActions
+            .map((v, j) => {
+              const a =
+                ((j === 0 && h.total === 21) ||
+                (j === 3 && !s.bag.length) ||
+                (j === 4 && (m.legacy || m.bet || s.gold < 10))
+                  ? "-"
+                  : "") + v;
+              return i === j ? "[" + a + "]" : a;
+            })
+            .join("  "),
         ],
       };
     }
@@ -366,6 +382,7 @@ export function overlay(mode: Overlay, index: number, s?: GameState): Page {
       lines: [
         "PAUSED",
         ...actions.slice(index === 4 ? 1 : 0, index === 4 ? 5 : 4),
+        ...(fight.layout === "combat" ? [" "] : []),
       ],
     };
   }

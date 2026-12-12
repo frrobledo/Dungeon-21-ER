@@ -81,14 +81,19 @@ async function boot() {
     listen(bridge, send, (on) => {
       if (gate.lifecycle(on)) send();
     });
-  document
-    .querySelectorAll<HTMLButtonElement>("button")
-    .forEach(
-      (button) => (button.onclick = () => send(button.value as Gesture)),
-    );
+  document.querySelectorAll<HTMLButtonElement>("button").forEach(
+    (button) =>
+      (button.onclick = () => {
+        button.blur();
+        send(button.value as Gesture);
+      }),
+  );
   document.onkeydown = (e) => {
     const g: Record<string, Gesture> = {
       ArrowUp: "Up",
+      ArrowLeft: "Up",
+      ArrowRight: "Down",
+      " ": "Tap",
       ArrowDown: "Down",
       Enter: "Tap",
       Escape: "Double",

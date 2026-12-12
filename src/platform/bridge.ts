@@ -110,7 +110,7 @@ export class Display {
       }
     }
     if (p.art !== undefined && (rebuild || old?.art !== p.art)) {
-      const data = atob(sprite(p.art).toDataURL().split(",")[1]);
+      const data = atob(sprite(p.art, p.layout).toDataURL().split(",")[1]);
       const result = await nativeCall(
         this.bridge.updateImageRawData(
           new sdk.ImageRawDataUpdate({

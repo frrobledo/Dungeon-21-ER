@@ -13,7 +13,7 @@ export const help = [
   ],
   [
     "BLACKJACK",
-    "Hit to draw. Aim for 21.",
+    "Hit to draw. Soft Ace counts 11.",
     "Aces count as 1 or 11.",
     "Bust and face a counter.",
     "See rival intent and first card.",
@@ -69,13 +69,13 @@ export const powerRules: Record<Power | "legacy", readonly string[]> = {
   dice: ["The die adds 1 to 6 to each hit."],
   leech: ["Each item heals the Leech 3 HP."],
   king: [
-    "Tax starts with 3 chips. Each chip",
+    "Starts with 3 Tax chips. Each chip",
     "blocks 3 damage every hit.",
     "Hits break one, combos break two.",
     "One chip returns below half HP.",
   ],
   guard: ["Blocks the first 10 damage."],
-  turtle: ["Its two-card hand blocks 6."],
+  turtle: ["Your two-card hand loses 6 damage."],
   counter: ["Repeat attacks lose 8 damage.", "Defend to break the streak."],
   brass: ["Guard then punch for +8."],
   jack: [
@@ -89,12 +89,12 @@ export const powerRules: Record<Power | "legacy", readonly string[]> = {
   surgeon: ["Drinks heal half, rounded down."],
   queen: [
     "She heals half the damage you take.",
-    "Her heart + your valid hand stop it.",
+    "A Heart in your valid hand stops it.",
     "Below half, she loses 3 HP per deal",
     "and hits for 5 extra damage.",
   ],
-  blades: ["Its two-card hand deals +5."],
-  shark: ["Each card it draws adds 2 damage."],
+  blades: ["Your two cards give it +5 damage."],
+  shark: ["Each extra card you hold gives it +2."],
   executioner: ["A bust adds 10 to its counter."],
   knight: ["A final 21 doubles its damage."],
   ace: [

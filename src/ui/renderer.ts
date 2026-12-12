@@ -4,14 +4,16 @@ import type { Page, PageArt } from "./screens";
 
 /** Return the image rectangle for the page's art and layout. */
 export function imageBounds(art: PageArt, layout?: Page["layout"]) {
-  if (typeof art === "string") return { x: 374, y: 48, width: 104, height: 104 };
+  if (typeof art === "string")
+    return { x: 374, y: 48, width: 104, height: 104 };
+  if (layout === "combat") return { x: 0, y: 53, width: 180, height: 72 };
   if (layout === "encounter") return { x: 0, y: 62, width: 240, height: 96 };
   return { x: 168, y: 39, width: 240, height: 96 };
 }
 
 /** Draw page art onto a monochrome canvas at the exact image container size. */
-export function sprite(art: PageArt) {
-  const { width, height } = imageBounds(art);
+export function sprite(art: PageArt, layout?: Page["layout"]) {
+  const { width, height } = imageBounds(art, layout);
   const tile = document.createElement("canvas");
   tile.width = width;
   tile.height = height;
@@ -20,11 +22,31 @@ export function sprite(art: PageArt) {
   ctx.fillRect(0, 0, width, height);
   if (typeof art === "string") drawRelic(ctx, art, width, height);
   else if (art === -1) keep(ctx);
-  else portrait(ctx, art);
+  else {
+    if (layout === "combat") ctx.scale(0.75, 0.75);
+    portrait(ctx, art);
+  }
   return tile;
 }
 /** Position text around a static image, reserving the top right for player stats. */
 export function rows(p: Page) {
+  if (p.layout === "combat") {
+    return [
+      [12, 0, 350],
+      [184, 40, 384],
+      [184, 80, 384],
+      [184, 120, 384],
+      [12, 174, 552],
+      [12, 230, 552],
+      [378, 0, 198],
+    ].map(([x, y, width], i) => ({
+      x,
+      y,
+      width,
+      height: 39,
+      content: (i === 6 ? p.stats : p.lines[i]) || " ",
+    }));
+  }
   if (p.layout === "encounter") {
     return [
       { x: 12, y: 0, width: 354, height: 38, content: p.lines[0] },
@@ -83,7 +105,7 @@ export function mirror(canvas: HTMLCanvasElement, p: Page) {
     const { x, y } = imageBounds(p.art, p.layout);
     ctx.save();
     ctx.globalCompositeOperation = "screen";
-    ctx.drawImage(sprite(p.art), x, y);
+    ctx.drawImage(sprite(p.art, p.layout), x, y);
     ctx.restore();
   }
   ctx.textBaseline = "middle";
@@ -91,6 +113,43 @@ export function mirror(canvas: HTMLCanvasElement, p: Page) {
     const selected = r.content.startsWith(">");
     ctx.font = (selected || i === 0 ? "bold " : "") + "23px monospace";
     ctx.fillStyle = selected ? "#fff0ac" : i === 0 ? "#99e7ad" : "#d4f7da";
+    if (
+      (r.content.includes("[") ||
+        (r.content.includes("   ") && r.content.includes(">"))) &&
+      !p.detail &&
+      r.x !== 378 &&
+      i > 0
+    ) {
+      const parts = r.content.split(/(\[[^\]]+\]|> [^ ]+(?: card| round)?)/);
+      ctx.font = "21px monospace";
+      ctx.textAlign = "left";
+      const scale = Math.min(
+        1,
+        (r.width - 8) / ctx.measureText(r.content).width,
+      );
+      ctx.save();
+      ctx.translate(r.x + 4, r.y + 19);
+      ctx.scale(scale, 1);
+      let left = 0;
+      for (const part of parts) {
+        ctx.fillStyle =
+          part.includes("-") && part.startsWith("[-")
+            ? "#829689"
+            : part.startsWith("[") || part.startsWith(">")
+              ? "#fff0ac"
+              : "#d4f7da";
+        ctx.fillText(part, left, 0);
+        left += ctx.measureText(part).width;
+      }
+      ctx.restore();
+      continue;
+    }
+    if (p.layout === "combat" && r.x !== 378) {
+      ctx.textAlign = "left";
+      ctx.font = "22px Arial";
+      ctx.fillText(r.content, r.x, r.y + 19, r.width - 5);
+      continue;
+    }
     if (p.detail && r.x !== 378) {
       ctx.textAlign = "left";
       ctx.font =

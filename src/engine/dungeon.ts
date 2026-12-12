@@ -1,5 +1,5 @@
 import { has, suit, offer } from "./relics";
-import { rank } from "./blackjack";
+import { rank, score, soft } from "./blackjack";
 import { prepare } from "./powers";
 
 import { floors } from "../content/floors";
@@ -60,9 +60,12 @@ export function start(seed: number): GameState {
   s.paths = routes(s);
   return s;
 }
-/** Focus Attack on a natural or drawn 21 without committing it. */
+/** Suggest an action using only the visible hand and public preview. */
 export function focusHand(s: GameState) {
-  show(s, "fight", hand(s.combat!).total === 21 ? 1 : 0);
+  const c = s.combat!,
+    h = hand(c);
+  const bust = c.peek && score([...c.hand, c.deck.at(-1)!]) > 21;
+  show(s, "fight", bust || h.total >= (soft(c.hand) ? 18 : 17) ? 1 : 0);
 }
 /** Prepare the opening hand and show the rival's power before the first action. */
 export function encounter(s: GameState, id: number) {

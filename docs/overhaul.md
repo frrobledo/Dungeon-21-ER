@@ -9,3 +9,7 @@ Run `npm run balance` for the seeded study. The baseline uses 4,000 starts per s
 ## Saves and commands
 
 The v3 journal still reads both historical checksums. Migration initializes partial run statistics and marks active encounters for compatibility. No random values are consumed by migration. In src/engine/actions.ts, `actions(s)` lists commands, `positions(s)` includes explicit pause entries. Double tap pauses or backs out of submenus. Test with `npm test -- storage controller recovery`.
+
+## Reading a hand
+
+The compact combat panel in src/ui/screens.ts uses a 180×72 portrait with seven text rows including stats. A soft ace can lose ten points on drawing. `focusHand(s)` prefers Attack at hard 17 or soft 18 and on a public bust preview. Brackets select actions and minus signs mark unavailable ones. Check all rivals with `npm test -- casino`.

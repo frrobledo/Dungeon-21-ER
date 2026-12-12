@@ -52,7 +52,7 @@ test("render every sprite inside the G2 bitmap and every warning on one line", (
     const p = page(s);
     expect(p.lines[1]).toContain(m.name);
     expect(p.lines[2].length).toBeLessThan(38);
-    expect(rows(p)).toHaveLength(6);
+    expect(rows(p)).toHaveLength(7);
     expect(overlay("guide", 0, s).lines.length).toBeLessThanOrEqual(7);
   }
 });
