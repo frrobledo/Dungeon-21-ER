@@ -1,3 +1,5 @@
+import { migrate } from "./migration";
+import { guide } from "../ui/guide";
 import { start } from "../engine/dungeon";
 import { act, count } from "../engine/game";
 import type { GameState } from "../engine/state";
@@ -19,6 +21,7 @@ export class Controller {
   /** Restore the latest checkpoint without replaying a selection. */
   async load() {
     this.run = await this.journal.load();
+    if (this.run) migrate(this.run);
     if (!this.run) this.set("home");
   }
   /** Build the current display from durable and transient state. */
@@ -45,10 +48,16 @@ export class Controller {
         return;
       }
       const n = count(s),
-        size = n + Number(s.screen !== "bag" && s.screen !== "replace");
+        size =
+          n +
+          Number(
+            s.screen !== "bag" &&
+              s.screen !== "replace" &&
+              s.screen !== "exchange",
+          );
       const next = structuredClone(s);
       if (delta) next.cursor = (s.cursor + size + delta) % size;
-      else if (g === "Double" && s.screen === "bag")
+      else if (g === "Double" && ["bag", "sell", "exchange"].includes(s.screen))
         act(next, { type: "select", index: n - 1 });
       else if (g === "Double" || s.cursor === n) {
         // Each earlier action was saved before display. Pause only changes the overlay.
@@ -56,6 +65,12 @@ export class Controller {
         return;
       } else act(next, { type: "select", index: s.cursor });
       await this.commit(next);
+      return;
+    }
+    if (this.mode === "guide") {
+      const n = guide(s!).length;
+      if (g === "Double" || (!delta && this.index === n - 1)) this.set("pause");
+      else this.index = (this.index + (delta || 1) + n) % n;
       return;
     }
     if (this.mode === "help") {
@@ -87,6 +102,9 @@ export class Controller {
       case "Resume":
       case "Continue":
         this.set("play");
+        return;
+      case "Rules & Relics":
+        this.set("guide");
         return;
       case "How to Play":
         this.origin = this.mode;

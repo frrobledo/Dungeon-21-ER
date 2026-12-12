@@ -45,6 +45,7 @@ export function deal(
   hp: number,
   max = hp,
   defenses = 0,
+  legacy = false,
 ): CombatState {
   const deck = shuffle(s);
   return {
@@ -58,7 +59,7 @@ export function deal(
     deck,
     hand: [deck.pop()!, deck.pop()!],
     foe: [deck.pop()!],
-    ...intent(s, id, hp, max, defenses),
+    ...intent(s, id, hp, max, defenses, legacy),
   };
 }
 /** Draw one card and clear any preview of the top card. */
@@ -196,23 +197,22 @@ export function resolve(
     c.hp = Math.min(c.max, c.hp + rest);
   }
   const title =
-    a > 21
-      ? b > 21
-        ? "Both bust! No damage"
-        : "Bust! Counter " + b
-      : b > 21
-        ? "Enemy bust!"
-        : (attack ? "Attack" : "Defend") +
-          " " +
-          a +
-          " vs " +
-          (c.attack ? "Attack" : "Defend") +
-          " " +
-          b;
+    (a > 21 ? "Bust" : attack ? "Atk" : "Def") +
+    " " +
+    a +
+    " vs " +
+    (b > 21 ? "Bust" : c.attack ? "Atk" : "Def") +
+    " " +
+    b;
+  const delta = before - p.hp,
+    foeLoss = enemy - c.hp;
   return [
     title,
-    revived
-      ? "Revived at 25 HP"
-      : "You -" + (before - p.hp) + " HP   Foe -" + (enemy - c.hp) + " HP",
+    (revived
+      ? "Second Chance"
+      : "You " + (delta > 0 ? "-" : "+") + Math.abs(delta)) +
+      "  Foe " +
+      (foeLoss > 0 ? "-" : "+") +
+      Math.abs(foeLoss),
   ];
 }

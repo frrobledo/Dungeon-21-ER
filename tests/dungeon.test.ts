@@ -1,3 +1,4 @@
+import { act } from "../src/engine/game";
 import { floors } from "../src/content/floors";
 import { test, expect } from "vitest";
 import {
@@ -22,6 +23,8 @@ test("30 choices lead to exactly five mandatory bosses and a terminal win", () =
   const s = start(9);
   let choices = 0;
   for (let floor = 1; floor <= floors.length; floor++) {
+    expect(s.screen).toBe("intro");
+    act(s, { type: "select", index: 0 });
     while (s.screen === "paths") {
       advance(s);
       choices++;

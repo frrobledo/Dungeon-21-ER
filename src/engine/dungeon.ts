@@ -42,7 +42,7 @@ export function start(seed: number): GameState {
     floor: 1,
     step: 1,
     paths: [],
-    screen: "paths",
+    screen: "intro",
     cursor: 0,
     stock: [],
     message: [],
@@ -80,7 +80,7 @@ export function encounter(s: GameState, id: number) {
 /** Start the next round without resetting enemy health or behavior. */
 export function nextRound(s: GameState) {
   const c = s.combat!;
-  s.combat = deal(s, c.id, c.hp, c.max, c.defenses);
+  s.combat = deal(s, c.id, c.hp, c.max, c.defenses, c.legacy);
   s.combat.rescued = c.rescued;
   s.combat.bet = c.bet;
   s.combat.legacy = c.legacy;
@@ -103,7 +103,7 @@ export function advance(s: GameState) {
     return;
   }
   s.paths = routes(s);
-  show(s, "paths");
+  show(s, boss ? "intro" : "paths");
 }
 /** Grant gold and track lifetime earnings separately from available funds. */
 export function earn(s: GameState, gold: number) {

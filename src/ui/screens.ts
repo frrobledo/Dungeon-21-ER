@@ -1,3 +1,7 @@
+import { guide, help } from "./guide";
+export { help };
+import { card, hand } from "../engine/poker";
+import { has } from "../engine/relics";
 import { relics } from "../engine/relics";
 import { warning } from "../engine/powers";
 import { events } from "../content/events";
@@ -8,44 +12,14 @@ import { rank, score } from "../engine/blackjack";
 import { usable, needsCard } from "../engine/combat";
 import { affordable, allowed, price } from "../engine/economy";
 import type { GameState } from "../engine/state";
-/** A fixed row layout shared by the glasses and phone. -1 denotes the castle. */
+/** A fixed row layout shared by the glasses and phone. -1 denotes the dealer. */
 export interface Page {
   lines: string[];
   art?: number;
   stats?: string;
   detail?: string;
 }
-export type Overlay = "home" | "pause" | "confirm" | "help" | "play";
-export const help = [
-  [
-    "HOW TO PLAY",
-    "Swipe to move. Tap to choose.",
-    `Clear ${floors.length} halls and their bosses.`,
-    "Pick paths for fights or supplies.",
-    "Death ends the run.",
-  ],
-  [
-    "BLACKJACK",
-    "Hit to draw. Aim for 21.",
-    "Aces count as 1 or 11.",
-    "Go over and take a counter.",
-    "Foe intent and first card show.",
-  ],
-  [
-    "COMBAT",
-    "Two attacks deal x1.5 and x0.5.",
-    "Ties deal full damage to both.",
-    "Defense blocks equal or lower.",
-    "Higher attacks deal a quarter.",
-  ],
-  [
-    "SURVIVAL",
-    "Use one item per round.",
-    "Win fights to heal and earn gold.",
-    "Double tap for pause or back.",
-    "Each choice saves on this phone.",
-  ],
-];
+export type Overlay = "home" | "pause" | "confirm" | "help" | "guide" | "play";
 /** Return menu commands for the current overlay, hiding unavailable saves. */
 export function menu(mode: Overlay, s?: GameState) {
   switch (mode) {
@@ -59,7 +33,13 @@ export function menu(mode: Overlay, s?: GameState) {
     case "confirm":
       return ["Cancel", "Abandon Run"];
     case "pause":
-      return ["Resume", "How to Play", "Save & Home", "Save & Exit"];
+      return [
+        "Resume",
+        "How to Play",
+        "Save & Home",
+        "Save & Exit",
+        "Rules & Relics",
+      ];
     default:
       return [];
   }
@@ -68,17 +48,18 @@ export function menu(mode: Overlay, s?: GameState) {
 function mark(label: string, index: number, cursor: number, enabled = true) {
   return (index === cursor ? "> " : "  ") + (enabled ? "" : "- ") + label;
 }
+/** Map the locked phase to its own art without changing the saved enemy. */
+function artId(c: NonNullable<GameState["combat"]>) {
+  return (c.phase ?? 1) > 1 ? 23 + c.phase! : c.id;
+}
 /** Present every gameplay choice in up to seven rows with no scrolling text. */
 export function page(s: GameState): Page {
   const f = floors[s.floor - 1],
     c = s.combat,
     i = s.cursor;
   const header =
-    "F" +
-    s.floor +
-    "   " +
-    (s.step > f.steps ? "BOSS" : s.step + "/" + f.steps);
-  const stats = "HP " + s.hp + "/120   G " + s.gold;
+    f.mark + "   " + (s.step > f.steps ? "BOSS" : s.step + "/" + f.steps);
+  const stats = "HP " + s.hp + "  C " + s.gold;
   const list = (name: string, ...rows: string[]): Page => ({
     stats,
     lines: [header + "   " + name, ...rows],
@@ -87,8 +68,12 @@ export function page(s: GameState): Page {
   switch (s.screen) {
     case "intro":
       return {
-        art: -1,
-        lines: [f.name, f.motto, choice("Enter", 0), choice("Pause", 1)],
+        art: -1 - s.floor,
+        lines: [
+          f.mark + " " + f.name,
+          ...(f.motto.match(/.{1,27}(?:\s|$)/g) ?? []),
+          choice("Enter", 0) + "  " + choice("Pause", 1),
+        ],
       };
     case "sell":
       return list(
@@ -128,7 +113,13 @@ export function page(s: GameState): Page {
             j +
               1 +
               "   " +
-              r.kind +
+              (level
+                ? monsters[r.id].name
+                : r.kind === "Shop"
+                  ? "Cashier"
+                  : r.kind === "Chest"
+                    ? "Jackpot"
+                    : r.kind) +
               (level
                 ? "   /   " +
                   (level <= 1.1 ? "Easy" : level <= 1.3 ? "Medium" : "Hard")
@@ -160,7 +151,7 @@ export function page(s: GameState): Page {
       );
     case "reveal": {
       const m = c!,
-        a = score(m.hand),
+        a = hand(m).total,
         b = score(m.foe),
         draw = needsCard(m);
       const action = a > 21 ? "Counter" : m.attack ? "Attack" : "Defend";
@@ -169,12 +160,12 @@ export function page(s: GameState): Page {
           ? "BUST"
           : draw
             ? "Draw again"
-            : m.used === "smoke"
-              ? "Smoke: " + b + " - 5 = " + (b - 5)
+            : m.forged || m.used === "smoke"
+              ? "Forged " + b + " - 5 = " + (b - 5)
               : "Stand on " + b;
       return {
         stats,
-        art: m.id,
+        art: artId(m),
         lines: [
           a > 21
             ? "BUST  +" + rank(m.hand.at(-1)!)
@@ -193,7 +184,7 @@ export function page(s: GameState): Page {
     }
     case "shop":
       return list(
-        "Shop",
+        "Cashier",
         ...s.stock.map((k, j) =>
           mark(
             items[k].name + "   " + price(s, k) + " C",
@@ -222,19 +213,17 @@ export function page(s: GameState): Page {
       const item = s.bag[i];
       const detail = item
         ? items[item].effect +
-          (item === "feather"
+          (item === "feather" || usable(s, c!, item)
             ? ""
-            : c!.used
-              ? " Item already used this round."
-              : usable(s, c!, item)
-                ? ""
-                : " Already at capacity.")
-        : "Return to the fight. You can use one active item per round.";
+            : " Unavailable this round.")
+        : "Return to play. Item limit " +
+          (has(s, "sleeve") ? 2 : 1) +
+          " per round.";
       return {
         stats,
         detail,
         lines: [
-          "Bag   " + s.bag.length + "/4",
+          "Bag   " + s.bag.length + "/" + help.length,
           ...s.bag.map((k, j) => mark(items[k].name, j, i, usable(s, c!, k))),
           choice("Back", s.bag.length),
         ],
@@ -242,32 +231,39 @@ export function page(s: GameState): Page {
     }
     case "fight": {
       const m = c!,
-        total = score(m.hand);
-      const effect = m.peek
-        ? "Next " + m.peek
-        : m.used === "smoke"
-          ? "Smoke -5"
-          : s.shield
-            ? "Shield"
-            : "";
+        h = hand(m);
+      const effect = [
+        m.peek ? "Next " + card(m.deck.at(-1)!) : "",
+        m.forged ? "-5" : "",
+        s.shield ? "Ins" : "",
+        m.bet === "open" ? "Bet" : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+      const cards = m.hand.map(card).join(" ");
+      const value = " = " + h.total + " " + h.combo;
       return {
         stats,
-        art: m.id,
+        art: artId(m),
         lines: [
-          header + "   " + effect,
-          monsters[m.id].name + "   " + m.hp + " HP",
-          (m.attack ? "Attack" : "Defend") +
-            "   /   Card " +
-            rank(m.foe[0]) +
-            " " +
-            warning(s, m),
-          m.hand.map(rank).join(" ") + "   = " + total,
+          i === 4
+            ? m.bet
+              ? "Bet " + m.bet
+              : m.legacy
+                ? "Classic"
+                : "Stake 10 / Pay 25"
+            : (header + " " + effect).trim(),
+          monsters[m.id].name + "  " + m.hp + " HP",
+          (m.attack ? "Atk " : "Def ") + card(m.foe[0]) + " / " + warning(s, m),
+          (cards.length + value.length > 38
+            ? m.hand.map(card).join("")
+            : cards) + value,
           [
             "Hit",
             "Atk",
             "Def",
             "Bag",
-            m.bet || s.gold < 10 ? "-Bet" : "Raise",
+            m.legacy || m.bet || s.gold < 10 ? "-Bet" : "Raise",
             "Pause",
           ]
             .map((a, j) => (j === i ? ">" + a : a))
@@ -278,21 +274,32 @@ export function page(s: GameState): Page {
     case "round":
       return {
         stats,
-        art: c!.id,
+        art: artId(c!),
         lines: [
-          header,
+          header + " " + warning(s, c!),
           ...s.message,
           choice("Next round", 0),
           choice("Pause", 1),
         ],
       };
     case "end":
+      if (s.won)
+        return {
+          art: 27,
+          lines: [
+            "YOU BROKE THE HOUSE",
+            "The vault falls. Your soul is free.",
+            s.kills + " foes / " + s.rounds + " rounds",
+            s.earned + " C earned",
+            "> Main menu",
+          ],
+        };
       return list(
-        s.won ? "Victory" : "Defeat",
+        "THE HOUSE WINS",
         s.message[0],
         s.message[1] ?? "",
         s.kills + " foes   /   " + s.rounds + " rounds",
-        s.earned + " G earned   " + s.spent + " G spent",
+        s.earned + " C earned   " + s.spent + " C spent",
         "> Main menu",
       );
     default:
@@ -307,11 +314,24 @@ export function page(s: GameState): Page {
 /** Compose transient menus without losing the underlying run cursor. */
 export function overlay(mode: Overlay, index: number, s?: GameState): Page {
   if (mode === "play") return page(s!);
+  if (mode === "guide") {
+    const pages = guide(s!);
+    return {
+      lines: [
+        ...pages[index],
+        index === pages.length - 1
+          ? "> Back"
+          : "> Next " + (index + 1) + "/" + pages.length,
+      ],
+    };
+  }
   if (mode === "help")
     return {
       lines: [
         ...help[index],
-        index === help.length - 1 ? "> Back" : "> Next   " + (index + 1) + "/4",
+        index === help.length - 1
+          ? "> Back"
+          : "> Next   " + (index + 1) + "/" + help.length,
       ],
     };
   const actions = menu(mode, s).map((a, i) => mark(a, i, index));
@@ -322,7 +342,13 @@ export function overlay(mode: Overlay, index: number, s?: GameState): Page {
     ["fight", "reveal", "round"].includes(s.screen)
   ) {
     const fight = page(s);
-    return { ...fight, lines: ["PAUSED", ...actions] };
+    return {
+      ...fight,
+      lines: [
+        "PAUSED",
+        ...actions.slice(index === 4 ? 1 : 0, index === 4 ? 5 : 4),
+      ],
+    };
   }
   if (mode === "home")
     return {

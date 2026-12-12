@@ -31,21 +31,12 @@ export function rows(p: Page) {
   const art = p.art !== undefined;
   const result = Array.from({ length: art ? 5 : 7 }, (_, i) => ({
     height: 38,
-    x: p.art === -1 ? (i === 0 ? 12 : 220) : art && i > 0 ? 100 : 12,
+    x: 12,
     y: i && art ? 136 + (i - 1) * 38 : i * 41,
-    width:
-      i === 0
-        ? p.art === -1
-          ? 552
-          : 300
-        : p.art === -1
-          ? 340
-          : art
-            ? 464
-            : 558,
+    width: i === 0 && p.stats ? 354 : 552,
     content: p.lines[i] || " ",
   }));
-  if (p.art !== -1)
+  if (p.stats)
     result.push({
       height: 38,
       x: 378,
@@ -90,7 +81,7 @@ export function mirror(canvas: HTMLCanvasElement, p: Page) {
     ctx.textAlign = r.x === 378 ? "right" : "center";
     ctx.fillText(
       r.content.trim(),
-      r.x === 378 ? 560 : r.y === 0 && p.stats ? 148 : 288,
+      r.x === 378 ? 560 : r.y === 0 && p.stats ? 189 : 288,
       r.y + 19,
       r.width - 12,
     );

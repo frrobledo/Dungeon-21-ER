@@ -28,8 +28,9 @@ test("a bust shows the last card, then J + 8 counters for 18 even on defense", (
   act(restored, tap);
   expect(restored.hp).toBe(102);
 });
-test("no enemy or story names leak before selection", () => {
+test("enemy and difficulty are public before selecting a table", () => {
   const s = start(55);
+  s.screen = "paths";
   s.paths = [
     { kind: "Combat", id: 6 },
     { kind: "Event", id: 3 },
@@ -37,7 +38,7 @@ test("no enemy or story names leak before selection", () => {
   ];
   const text = page(s).lines.join(" ");
   expect(text).toContain("Hard");
-  expect(text).not.toMatch(/Gargoyle|Fallen Scout/);
+  expect(text).toContain("Iron Turtle");
 });
 test("the bouncer pays or announces an ambush", () => {
   for (const seed of [1, 10000]) {

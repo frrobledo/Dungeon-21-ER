@@ -33,7 +33,13 @@ export class Display {
     const lines = rows(p),
       old = this.previous;
     this.previous = undefined;
-    if (force || !old || old.art !== p.art || !!old.detail !== !!p.detail) {
+    if (
+      force ||
+      !old ||
+      old.art !== p.art ||
+      !!old.stats !== !!p.stats ||
+      !!old.detail !== !!p.detail
+    ) {
       // A long boss name can take native scroll focus. Use a short fixed header.
       const textObject = lines.map(
         (r, i) =>

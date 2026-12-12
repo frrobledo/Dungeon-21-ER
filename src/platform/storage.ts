@@ -7,7 +7,7 @@ export interface Store {
 }
 /** A versioned snapshot of a single run, independent of the display. */
 export interface SaveGame<T> {
-  version: 1;
+  version: 1 | 2;
   revision: number;
   state: T;
   checksum: number;
@@ -26,7 +26,7 @@ function decode<T>(raw: string): SaveGame<T> | undefined {
   try {
     const { version, revision, state, checksum } = JSON.parse(raw);
     if (
-      version === 1 &&
+      (version === 1 || version === 2) &&
       Number.isSafeInteger(revision) &&
       revision > 0 &&
       state &&
@@ -62,7 +62,7 @@ export class Journal<T> {
     const frozen = JSON.stringify(state);
     const task = this.tail.then(async () => {
       const revision = this.revision + 1;
-      const body = { version: 1, revision, state: JSON.parse(frozen) };
+      const body = { version: 2, revision, state: JSON.parse(frozen) };
       const value = JSON.stringify({
         ...body,
         checksum: hash(JSON.stringify(body)),

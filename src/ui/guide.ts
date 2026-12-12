@@ -1,0 +1,129 @@
+import { floors } from "../content/floors";
+import { monsters, type Power } from "../content/monsters";
+import type { GameState } from "../engine/state";
+import { power, warning } from "../engine/powers";
+import { relics } from "../engine/relics";
+export const help = [
+  [
+    "THE HOUSE ALWAYS WINS",
+    "You wagered your soul and lost.",
+    "Beat " + floors.length + " chiefs to take it back.",
+    "Swipe to move. Tap to choose.",
+    "Double tap to pause or go back.",
+  ],
+  [
+    "BLACKJACK",
+    "Hit to draw. Aim for 21.",
+    "Aces count as 1 or 11.",
+    "Bust and face a counter.",
+    "See rival intent and first card.",
+  ],
+  [
+    "ATK OR DEF",
+    "Two attacks deal x1.5 and x0.5.",
+    "Ties deal full damage to both.",
+    "Def blocks equal or lower.",
+    "Higher attacks deal a quarter.",
+  ],
+  [
+    "BEST COMBO ONLY",
+    "3 suited in sequence +10 / block 6",
+    "Trips +12, five cards +10",
+    "Natural 21 +8, flush (3) block 6",
+    "Run (3) +6, two pair +8, pair +4",
+  ],
+  [
+    "RAISE",
+    "Stake 10 chips once per fight.",
+    "Higher hand pays 25, tie pays 10.",
+    "A bust always loses your stake.",
+    "You may still Hit, Atk or Def.",
+  ],
+  [
+    "RELICS",
+    "First regular win gives a relic.",
+    "Each early chief gives another.",
+    "H hearts, D diamonds",
+    "C clubs, S spades. J hall is wild.",
+  ],
+  [
+    "SURVIVAL",
+    "One item per round by default.",
+    "Win fights to heal and earn chips.",
+    "Pause for rules and relics.",
+    "Each choice saves on this phone.",
+  ],
+];
+const rules: Record<Power | "legacy", string[]> = {
+  legacy: ["Classic fight from your old save.", "New powers start next fight."],
+  mimic: ["Hits steal up to 5 chips.", "Win to reclaim them."],
+  twins: ["Lose 5 damage without a combo."],
+  dice: ["The die adds 1 to 6 to each hit."],
+  leech: ["Each item heals the Leech 3 HP."],
+  king: [
+    "Each tax chip absorbs 3 per hit.",
+    "Hits break one, combos break two.",
+    "Below half, one chip returns.",
+  ],
+  guard: ["Blocks the first 10 damage."],
+  turtle: ["Two cards deal 6 less damage."],
+  counter: ["Repeat attacks lose 8 damage.", "Defend to break the streak."],
+  brass: ["Guard then punch for +8."],
+  jack: [
+    "Guard stores up to 10 blocked.",
+    "Smash spends it on the next hit.",
+    "Below half, Smash adds 5 more.",
+  ],
+  eater: ["Taking damage heals it 5 HP."],
+  widow: ["Below 60 HP you take 6 extra."],
+  blood: ["Pays 3 HP for +6 on attacks.", "Cannot spend its last 3 HP."],
+  surgeon: ["Drinks heal half, rounded down."],
+  queen: [
+    "Drains half the damage you take.",
+    "A valid heart stops the drain.",
+    "Below half she loses 3 each turn",
+    "and hits for 5 more.",
+  ],
+  blades: ["Two cards expose you to +5."],
+  shark: ["Each Hit adds 2 to its damage."],
+  executioner: ["A bust adds 10 to its counter."],
+  knight: ["A final 21 doubles its damage."],
+  ace: [
+    "Attack, mark, execute for +20.",
+    "A combo during mark cancels +20.",
+    "Below half, skip normal attacks.",
+  ],
+  joker: ["Opens with an attack.", "Copies your action, then inverts."],
+  wheel: ["Matching parity costs 8 damage."],
+  collector: ["Adds 2 per 25 chips, up to 10."],
+  croupier: [
+    "Each face costs 4 damage, then",
+    "two cards take 6 extra, then",
+    "both deal x1.5, then matching",
+    "suits block 8 for you.",
+  ],
+  house: [
+    "Dealer stands at 17, wins ties.",
+    "At 80 HP, Gambler cycles x1/x2.",
+    "At 40 HP, Devil attacks to 19.",
+    "Combos hit Devil for 8 extra.",
+  ],
+};
+/** Build a scroll-free table reference followed by one page per owned relic. */
+export function guide(s: GameState) {
+  const c = s.combat;
+  const info = c
+    ? [monsters[c.id].name, warning(s, c), ...rules[power(c)]]
+    : [
+        "TABLE RULES",
+        "Choose a rival to see its power.",
+        "First win and chiefs grant relics.",
+      ];
+  return [
+    info,
+    ...s.relics.map((k) => {
+      const [name, desc] = relics[k];
+      return [name, ...(desc.match(/.{1,33}(?:\s|$)/g) ?? [])];
+    }),
+  ];
+}
