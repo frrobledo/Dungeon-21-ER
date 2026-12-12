@@ -89,6 +89,8 @@ export function nextRound(s: GameState) {
   const c = s.combat!;
   s.combat = deal(s, c.id, c.hp, c.max, c.defenses, c.legacy);
   Object.assign(s.combat, {
+    cheated: c.cheated,
+    spoon: c.spoon,
     elite: c.elite,
     plating: c.plating,
     extraBlock: c.nextBlock,
@@ -98,7 +100,11 @@ export function nextRound(s: GameState) {
   s.combat.bet = c.bet;
   s.combat.legacy = c.legacy;
   prepare(s, s.combat, c);
-  if (c.read && s.combat.turn === 2)
+  if (
+    c.nextPeek ||
+    (!c.old && has(s, "deck") && s.combat.turn === 4) ||
+    (c.read && s.combat.turn === 2)
+  )
     s.combat.peek = rank(s.combat.deck.at(-1)!);
   focusHand(s);
 }
@@ -111,6 +117,10 @@ export function advance(s: GameState) {
   s.message = [];
   if (boss) {
     s.floor++;
+    if (has(s, "debt")) {
+      earn(s, 40);
+      s.hp = Math.max(1, s.hp - 5);
+    }
     s.visited = [];
     s.step = 1;
   } else s.step++;
@@ -143,6 +153,14 @@ export function finish(s: GameState, attack: boolean, rest = 0) {
     earn(s, 5);
     result.tags.push("Natural +5C");
   }
+  if (
+    !c.old &&
+    has(s, "diamond") &&
+    c.playerAttack &&
+    result.base &&
+    result.dealt > 0
+  )
+    earn(s, 2 * suit(c, 1));
   if (c.bet === "open") {
     const stake = c.stake ?? 10,
       win = payout(hand(c).total, c.final!, c.phase === 1, stake, c.prize);
@@ -167,7 +185,7 @@ export function finish(s: GameState, attack: boolean, rest = 0) {
     ? 30 * s.floor
     : Math.round(10 * monsters[c.id].difficulty * floors[s.floor - 1].rate);
   const legal = hand(c).valid;
-  if (has(s, "diamond") && legal) gold += 3 * suit(c, 1);
+  if (c.old && has(s, "diamond") && legal) gold += 3 * suit(c, 1);
   if (c.elite) {
     gold = Math.round(gold * (c.elite === "Wealthy" ? 2 : 1.5));
     enqueue(s);
@@ -180,7 +198,9 @@ export function finish(s: GameState, attack: boolean, rest = 0) {
   earn(s, gold);
   const restored = heal(
     s,
-    boss ? maxHP : 12 + (legal && has(s, "heart") ? 3 * suit(c, 0) : 0),
+    boss
+      ? maxHP
+      : 12 + (legal && has(s, "heart") ? (c.old ? 3 : 4) * suit(c, 0) : 0),
   );
   s.message.push("Victory! +" + gold + " C   +" + restored + " HP");
   if (c.stolen) s.message.push("Reclaimed " + c.stolen + " C");

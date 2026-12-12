@@ -52,7 +52,7 @@ function straight(bits: number) {
 /** Compute legal total and best combination without consuming randomness or changing cards. */
 export function hand(c: CombatState) {
   const raw = score(c.hand),
-    total = raw === 22 && c.saved22 ? 21 : raw;
+    total = raw === 22 && c.saved22 ? (c.old ? 21 : 20) : raw;
   const valid = total <= 21;
   const natural = raw === 21 && c.hand.length === 2 && !c.changed;
   let i = valid && !c.legacy ? evaluate(c.hand, natural) : 0;

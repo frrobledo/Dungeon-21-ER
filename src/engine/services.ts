@@ -16,7 +16,7 @@ export const descriptions = [
 export function pay(s: GameState, n: number) {
   s.gold -= n;
   s.spent += n;
-  if (s.relics.some((k) => String(k) === "ledger")) {
+  if (has(s, "ledger")) {
     const paid = (s.ledger ?? 0) + n;
     heal(s, 3 * Math.floor(paid / 50));
     s.ledger = paid % 50;

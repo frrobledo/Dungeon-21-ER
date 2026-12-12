@@ -1,4 +1,4 @@
-import { has, effects } from "./relics";
+import { matching, has, effects } from "./relics";
 import { power, modify, drain } from "./powers";
 import { hand } from "./poker";
 import { shuffle, score, rank } from "./blackjack";
@@ -147,10 +147,21 @@ export function resolve(p: Player, c: CombatState, attack: boolean, rest = 0) {
   const wins = h.valid && (a > b || b > 21);
   if (dealt) dealt += bonus;
   if (!c.old && p.floor === 4 && attack && a === 21 && wins && dealt) {
-    dealt += 4;
+    dealt += c.old ? 4 : 5;
     tags.push("21 +4");
   }
   ({ taken, dealt } = modify(p, c, h, dealt, taken));
+  if (!c.old && c.playerAttack && dealt && enemy <= 8 && has(p, "undertaker")) {
+    dealt = Math.max(dealt, c.hp);
+    tags.push("Execute");
+  }
+  if (!c.old && c.bet === "open" && wins) {
+    if (has(p, "high")) {
+      dealt += 5;
+      tags.push("Wager +5");
+    }
+    if (matching(p, "D") >= 2) c.nextBlock = 5;
+  }
   taken = Math.max(0, taken - block - (c.extraBlock ?? 0));
   if (taken && p.net) {
     taken = Math.min(15, taken);
@@ -172,9 +183,26 @@ export function resolve(p: Player, c: CombatState, attack: boolean, rest = 0) {
   if (p.shield && taken) tags.push("Insurance");
   const revived = harm(p, taken);
   if (has(p, "mirror") && !attack && h.valid && c.attack && b <= 21 && !loss)
-    dealt += 4;
+    dealt += c.old ? 4 : 5;
   if (has(p, "seven") && a === 17 && (b > 21 || a > b) && dealt && p.hp)
-    heal(p, 4);
+    tags.push("Seven +" + heal(p, c.old ? 4 : 7));
+  if (!c.old) {
+    if (h.combo === "Blackjack" && matching(p, "H") >= 2 && p.hp)
+      tags.push("H +" + heal(p, 3));
+    if (
+      attack &&
+      c.attack &&
+      h.valid &&
+      b <= 21 &&
+      (a < b || (a === b && c.phase === 1)) &&
+      has(p, "casualty")
+    )
+      c.nextBlock = (c.nextBlock ?? 0) + 4;
+    if (!attack && c.attack && h.valid && b <= 21 && !loss) {
+      if (has(p, "spoon") && !c.spoon) c.spoon = c.nextPeek = true;
+      if (matching(p, "C") >= 2) c.nextBlock = (c.nextBlock ?? 0) + 3;
+    }
+  }
   if (
     !c.old &&
     p.floor === 2 &&
@@ -184,7 +212,7 @@ export function resolve(p: Player, c: CombatState, attack: boolean, rest = 0) {
     b <= 21 &&
     !loss
   ) {
-    c.nextBlock = 3;
+    c.nextBlock = (c.nextBlock ?? 0) + 3;
     tags.push("Guard +3");
   }
   if (

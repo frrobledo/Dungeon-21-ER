@@ -2,7 +2,7 @@ import { floors } from "../content/floors";
 import { monsters, type Power } from "../content/monsters";
 import type { GameState } from "../engine/state";
 import { power, warning } from "../engine/powers";
-import { relics } from "../engine/relics";
+import { matching, suits, synergy, relics } from "../engine/relics";
 export const help = [
   [
     "THE HOUSE ALWAYS WINS",
@@ -133,7 +133,11 @@ export function guide(s: GameState) {
     info,
     ...s.relics.map((k) => {
       const [name, desc] = relics[k];
-      return [name, ...(desc.match(/.{1,33}(?:\s|$)/g) ?? [])];
+      return [
+        name,
+        suits[k] + " " + matching(s, suits[k]) + "/2 " + synergy[suits[k]],
+        ...(desc.match(/.{1,33}(?:\s|$)/g) ?? []),
+      ];
     }),
   ];
 }

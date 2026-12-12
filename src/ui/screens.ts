@@ -12,7 +12,14 @@ import { capacity } from "../engine/inventory";
 import { guide, help, powerRules } from "./guide";
 export { help };
 import { card, hand } from "../engine/poker";
-import { effects, has, relics, type Relic } from "../engine/relics";
+import {
+  suits,
+  matching,
+  effects,
+  has,
+  relics,
+  type Relic,
+} from "../engine/relics";
 import { power, warning } from "../engine/powers";
 import { events } from "../content/events";
 import { floors } from "../content/floors";
@@ -119,7 +126,7 @@ export function page(s: GameState): Page {
               ? "Replace relic"
               : "Exchange",
           ...[
-            ...s.relics.map((k, j) => choice(relics[k][0], j)),
+            ...s.relics.map((k, j) => choice(suits[k] + " " + relics[k][0], j)),
             choice("Back", s.relics.length),
           ].slice(Math.max(0, i - 4), Math.max(0, i - 4) + 5),
         ],
@@ -132,8 +139,12 @@ export function page(s: GameState): Page {
         art: relic,
         detail: relics[relic]?.[1],
         lines: [
-          "Pick a relic",
-          ...s.offers.map((k, j) => choice(relics[k][0], j)),
+          "Pick a relic   " +
+            suits[relic] +
+            " " +
+            matching(s, suits[relic]) +
+            "/2",
+          ...s.offers.map((k, j) => choice(suits[k] + " " + relics[k][0], j)),
           choice("Pause", s.offers.length),
         ],
       };

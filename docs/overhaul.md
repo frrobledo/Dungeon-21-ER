@@ -33,3 +33,7 @@ Run `npm test -- powers relics dungeon economy` for routes, events, public count
 ## Transactions
 
 src/engine/services.ts limits the pre-chief Pit Stop to one service on IV and V. src/engine/economy.ts holds a full-bag order until a slot is chosen. A refresh costs 40 and excludes Second Chance and Royal Reserve. src/engine/consumables.ts explains eligibility and applies a selected item. `terms(s,c,double)` in src/engine/wager.ts gives the displayed and settled stake and prize. Raise uses 10/25 or 20/50 in V. Double Down costs 25 and locks a one-card Attack for a gross 50 and twice base on a win. Test with `npm test -- commerce economy poker`.
+
+## Suit builds
+
+src/engine/relics.ts maps all 26 passives to four suits. `offer(s)` prefers a second matching relic after a three-suit opening draft. Two Hearts heal on naturals, Clubs reward full defense, Spades finish low-health foes and Diamonds protect wager winners. Active counts follow the current inventory, including exchanges. Inspect each preview with `npm test -- relics casino`. The masks in src/assets/relics/sprites.ts are original monochrome grids.

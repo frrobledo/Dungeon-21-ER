@@ -1,5 +1,5 @@
 import { pending } from "./chains";
-import { rescue } from "./relics";
+import { has, rescue } from "./relics";
 import { floors } from "../content/floors";
 import { catalog } from "../content/items";
 import { roll } from "./random";
@@ -160,6 +160,17 @@ export function act(s: GameState, action: GameAction, rest = 0) {
     return;
   }
   rescue(s, c);
-  if (hand(c).total > 21) show(s, "reveal");
+  if (
+    hand(c).total > 21 &&
+    s.screen === "fight" &&
+    i === 0 &&
+    !c.cheated &&
+    has(s, "cheat")
+  ) {
+    c.hand.pop();
+    c.cheated = true;
+    c.playerAttack = false;
+    show(s, "reveal");
+  } else if (hand(c).total > 21) show(s, "reveal");
   else focusHand(s);
 }
