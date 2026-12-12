@@ -6,3 +6,7 @@ Run `npm test -- storage` to simulate a process restart, an interrupted write an
 
 ## Casino migration
 Journal writes version 2 envelopes and accepts checksummed version 1 or 2. In src/platform/migration.ts, `migrate(s)` initializes missing relics and offers, maps old events into the current hall, and keeps active encounters on their classic profiles. A previously won run remains complete. No new random draws occur on load. The next committed action writes the upgrade using the normal alternating slots. Test with `npm test -- storage casino`.
+
+## The House Reborn
+
+Version 3 writes accept checksummed envelopes 1, 2 and 3. In src/platform/migration.ts, `migrate(s)` preserves existing paths, offers and cards and initializes Standard with partial statistics. A saved fight keeps historical combat rules until the next opponent. The same envelope carries the Daily attempt date, pending order, reward queue, wager and reveal state. Only the Daily marker is copied into unrelated new runs. Test with `npm test -- storage modes casino overhaul`.

@@ -1,7 +1,7 @@
 /** Visible-information strategies for npm run balance and gesture replay tests. */
 import { actions } from "../src/engine/actions";
 import { betReason } from "../src/engine/wager";
-import { monsters } from "../src/content/monsters";
+import { risks } from "../src/content/review";
 import { hand } from "../src/engine/poker";
 import { power } from "../src/engine/powers";
 import { score } from "../src/engine/blackjack";
@@ -10,11 +10,19 @@ import { affordable, allowed } from "../src/engine/economy";
 import { events } from "../src/content/events";
 import type { Item } from "../src/content/items";
 import type { GameState } from "../src/engine/state";
-export type Policy = "Aggressive" | "Conservative" | "Adaptive" | "Avoidance";
+export type Policy =
+  "Careful" | "Aggressive" | "Conservative" | "Adaptive" | "Avoidance";
 /** Choose from visible choices and known story outcomes. The adaptive policy ranks shops by current need. */
 export function decide(s: GameState, policy: Policy): number {
   const c = s.combat!;
+  const careful = policy === "Careful";
+  if (careful) policy = "Adaptive";
   switch (s.screen) {
+    case "swap":
+      return s.relics.length;
+    case "exchange":
+    case "sell":
+      return 0;
     case "pit":
       return s.hp <= 110 && s.gold >= 80 ? 0 : 5;
     case "bet":
@@ -64,7 +72,11 @@ export function decide(s: GameState, policy: Policy): number {
               : p.kind === "Event"
                 ? 3
                 : policy === "Adaptive"
-                  ? 2 - monsters[p.id].difficulty
+                  ? (risks[p.id] === "Easy"
+                      ? 1
+                      : risks[p.id] === "Medium"
+                        ? 0.8
+                        : 0.5) - (p.elite ? 0.15 : 0)
                   : 1,
       );
       return weights.indexOf(Math.max(...weights));
@@ -92,6 +104,11 @@ export function decide(s: GameState, policy: Policy): number {
       if (s.bag.length === 4) return actions(s).length - 1;
       for (const item of [
         "large",
+        "elixir",
+        "net",
+        "sand",
+        "dice",
+        "fake",
         "feather",
         "small",
         "shield",
@@ -124,6 +141,14 @@ export function decide(s: GameState, policy: Policy): number {
       const item = s.bag.findIndex(
         (k) =>
           usable(s, c, k) &&
+          (k !== "elixir" || s.hp <= 90) &&
+          (k !== "dice" || (total >= 12 && total <= 15)) &&
+          (k !== "fake" || total >= 18) &&
+          (k !== "queen" ||
+            (total < 17 && score([...c.hand.slice(0, -1), 11]) <= 21)) &&
+          (k !== "switch" ||
+            (score([...c.hand.slice(0, -1), c.foe[0]]) > total &&
+              score([...c.hand.slice(0, -1), c.foe[0]]) <= 21)) &&
           (policy === "Adaptive" && k === "ace"
             ? total >= 12 && total <= 16
             : policy === "Adaptive" && k === "cut"
@@ -148,6 +173,15 @@ export function decide(s: GameState, policy: Policy): number {
         if (power(c) === "ace" && c.value === 2 && !c.cancelled && total >= 16)
           return 2;
         if (power(c) === "jack" && !c.attack) return 2;
+        if (
+          careful &&
+          c.attack &&
+          !combo &&
+          total >= 17 &&
+          total <= 19 &&
+          (c.foe[0] % 13 === 0 || c.foe[0] % 13 >= 8)
+        )
+          return 2;
         if (combo && total >= 16 && c.attack) return 1;
         if (total >= 17) return 1;
         if (c.attack && total >= 15 && total <= 16 && !c.peek && !c.forged)

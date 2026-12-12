@@ -8,6 +8,10 @@ export function migrate(s: GameState) {
     s.cycle = 0;
     s.stats = statistics(s.won ? 5 : s.floor - 1, true);
     if (s.combat) s.combat.old = true;
+    if (s.screen === "shop" && s.cursor >= s.stock.length + 1)
+      s.cursor = s.stock.length + 2;
+    if (s.screen === "event" && s.event === 2 && s.cursor > 0) s.cursor++;
+    if (s.screen === "sell" && s.cursor > s.bag.length) s.cursor = s.bag.length;
     if (s.screen === "fight" && s.cursor > 4) s.cursor = 0;
   }
   if (s.relics) return s;
@@ -31,7 +35,7 @@ export function migrate(s: GameState) {
       stolen: 0,
       armor: 0,
     });
-    if (s.screen === "fight" && s.cursor === 4) s.cursor = 5;
+    if (s.screen === "fight" && s.cursor === 4) s.cursor = 0;
   }
   return s;
 }

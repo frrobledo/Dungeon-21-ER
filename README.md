@@ -1,4 +1,4 @@
-# Dungeon 21 — The House Always Wins
+# Dungeon 21 — The House Reborn
 
 A single-player, offline blackjack roguelike for Even G2 and R1. The Even App on the paired phone runs the game and stores one expedition. No account data, external assets or network permissions are requested by the game.
 
@@ -6,11 +6,13 @@ A single-player, offline blackjack roguelike for Even G2 and R1. The Even App on
 
 ## Play
 
-You wagered your soul and lost. Pick **New Run** to enter a haunted casino. Choose among three routes at each of 30 forks. Defeat the four suit chiefs and the House in the Black Vault. Draft a relic after your first regular win and each of the first four bosses.
+You wagered your soul and lost. Pick **New Run** to enter a haunted casino. In Standard, choose among three routes at each of 30 forks. Defeat the four suit chiefs and the House in the Black Vault. Draft a relic after your first regular win and each of the first four bosses.
 
 Swipe to move, tap to choose and double tap for pause or back. Under pause, choose **Rules & Relics** to inspect your opponent and passives. Each decision saves on this phone. A completed expedition cannot be resumed.
 
-Draw toward 21 with **Hit**, then **Atk** or **Def**. Read the rival's power before deciding. The strongest poker combination automatically adds damage or protection. **Bag** opens your four consumable slots. **Raise** stakes 10 chips once per fight on the outcome of that hand.
+Draw toward 21 with **Hit**, then **Atk** or **Def**. Read the rival's power before deciding. The strongest poker combination automatically adds damage or protection. **Bag** opens your four consumable slots. **Bet** opens Raise or Double Down on the opening two cards. The dealer reveals automatically. Double tap to pause.
+
+Choose Standard, Quick or Daily. Try a contract, build a matching pair of relic suits or carry a winning build into Endless. Read the [release overview](docs/overhaul.md) and [mode guide](docs/dungeon.md).
 
 See [combat](docs/combat.md), [hands and bets](docs/poker.md), [rivals](docs/powers.md), [halls](docs/dungeon.md), [events and items](docs/economy.md), and [save migration](docs/storage.md).
 

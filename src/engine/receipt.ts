@@ -26,7 +26,7 @@ export function explain(r: Receipt) {
     .join(" ");
   return [
     hit,
-    "Dealt " +
+    "Foe -" +
       r.dealt +
       "  Taken " +
       r.taken +
@@ -34,6 +34,18 @@ export function explain(r: Receipt) {
       r.before +
       " > " +
       r.after,
-    ...(r.tags.length ? [r.tags.join("  ")] : []),
+    ...(r.tags.length
+      ? [
+          r.tags.reduce(
+            (line, tag) =>
+              line.length + tag.length > 39
+                ? line
+                : line
+                  ? line + "  " + tag
+                  : tag,
+            "",
+          ),
+        ]
+      : []),
   ];
 }

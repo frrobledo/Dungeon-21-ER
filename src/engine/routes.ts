@@ -14,7 +14,7 @@ export const eliteRules = {
   Vampiric: "Drains 3",
   Enraged: "+4 below half",
 };
-export const regularBoost = 3;
+export const regularBoost = 4;
 /** Sample available categories by weight, removing only the selected identity. */
 export function routes(s: GameState): DungeonNode[] {
   const f = floors[s.floor - 1],

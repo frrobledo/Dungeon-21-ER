@@ -91,6 +91,16 @@ export function portrait(ctx: CanvasRenderingContext2D, id: number) {
   }
   if (id < 0) {
     const hall = -id - 2;
+    // Each arch gains one tier per hall, framing the original chief and suit.
+    for (const x of [3, 233]) {
+      ctx.fillStyle = "#888";
+      ctx.fillRect(x, 10, 4, 80);
+      for (let j = 0; j <= hall; j++) {
+        ctx.fillStyle = j % 2 ? "#999" : "#fff";
+        ctx.fillRect(x === 3 ? x : 237 - 8 - j * 4, 4 + j * 4, 8 + j * 4, 3);
+        ctx.fillRect(x === 3 ? x : 237 - 8 - j * 4, 89 - j * 4, 8 + j * 4, 3);
+      }
+    }
     glyph(
       ctx,
       hall === 4

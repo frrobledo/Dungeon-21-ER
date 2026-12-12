@@ -22,6 +22,43 @@ export function listen(
       send((["Tap", "Up", "Down", "Double"] as Gesture[])[t]);
   });
 }
+/** Pack the HUD into eight text containers so each action can change brightness independently. */
+export function nativeRows(p: Page) {
+  const lines = rows(p);
+  if (p.layout !== "combat")
+    return lines.map((r) => ({
+      ...r,
+      textColor: /^>? *- /.test(r.content) ? 1 : 4,
+    }));
+  const paused = p.lines[0] === "PAUSED",
+    commands = paused ? [] : p.lines[5].split("  ");
+  return [
+    {
+      ...lines[0],
+      width: 552,
+      content: p.lines[0] + "     " + p.stats,
+      textColor: 4,
+    },
+    {
+      ...lines[1],
+      height: 128,
+      content: p.lines.slice(1, 4).join("\n"),
+      textColor: 4,
+    },
+    { ...lines[4], textColor: 4 },
+    ...Array.from({ length: 5 }, (_, i) => {
+      const content = commands[i] || " ";
+      return {
+        x: 12 + i * 110,
+        y: 230,
+        width: 106,
+        height: 40,
+        content,
+        textColor: content.includes("-") ? 1 : content.startsWith("[") ? 4 : 3,
+      };
+    }),
+  ];
+}
 /** Maintain a cache of the wearable's text and image containers. */
 export class Display {
   private initialized = false;
@@ -30,7 +67,7 @@ export class Display {
   constructor(private bridge: sdk.EvenAppBridge) {}
   /** Rebuild on layout change and otherwise send only changed text and art. */
   async render(p: Page, force = false) {
-    const lines = rows(p),
+    const lines = nativeRows(p),
       old = this.previous;
     this.previous = undefined;
     const rebuild =
@@ -52,6 +89,7 @@ export class Display {
             width: r.width,
             height: r.height,
             content: r.content,
+            textColor: r.textColor,
             isEventCapture: i === 0 ? 1 : 0,
           }),
       );
@@ -92,9 +130,13 @@ export class Display {
       )
         throw Error("Display unavailable");
     } else {
-      const prior = rows(old);
+      const prior = nativeRows(old);
       for (const [i, line] of lines.entries()) {
-        if (prior[i].content === line.content) continue;
+        if (
+          prior[i].content === line.content &&
+          prior[i].textColor === line.textColor
+        )
+          continue;
         if (
           !(await nativeCall(
             this.bridge.textContainerUpgrade(
@@ -102,6 +144,7 @@ export class Display {
                 containerID: i + 1,
                 containerName: "line" + i,
                 content: line.content,
+                textColor: line.textColor,
               }),
             ),
           ))

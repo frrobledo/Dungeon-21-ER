@@ -1,5 +1,6 @@
 import { steps, quick, enterHall, endless } from "./modes";
-import { raise } from "./wager";
+import { fightActions } from "./actions";
+import { raise, payout } from "./wager";
 import { has, suit, offer } from "./relics";
 import { rank, score, soft } from "./blackjack";
 import { prepare } from "./powers";
@@ -9,7 +10,7 @@ import { monsters } from "../content/monsters";
 import { roll } from "./random";
 import { deal, resolve } from "./combat";
 import { hand } from "./poker";
-import { payout } from "./wager";
+
 import { heal, maxHP } from "./inventory";
 import { statistics, show, type GameState, type DungeonNode } from "./state";
 import { routes, regularBoost } from "./routes";
@@ -63,7 +64,13 @@ export function focusHand(s: GameState) {
     h = hand(c);
   if (s.contract === "High Roller") raise(s);
   const bust = c.peek && score([...c.hand, c.deck.at(-1)!]) > 21;
-  show(s, "fight", bust || h.total >= (soft(c.hand) ? 18 : 17) ? 1 : 0);
+  show(
+    s,
+    "fight",
+    fightActions.indexOf(
+      bust || h.total >= (soft(c.hand) ? 18 : 17) ? "Atk" : "Hit",
+    ),
+  );
 }
 /** Prepare the opening hand and show the rival's power before the first action. */
 export function encounter(
@@ -170,8 +177,11 @@ export function finish(s: GameState, attack: boolean, rest = 0) {
     c.playerAttack &&
     result.base &&
     result.dealt > 0
-  )
-    earn(s, 2 * suit(c, 1));
+  ) {
+    const chips = 2 * suit(c, 1);
+    earn(s, chips);
+    if (chips) result.tags.push("Tooth +" + chips + "C");
+  }
   if (c.bet === "open") {
     const stake = c.stake ?? 10,
       win = payout(hand(c).total, c.final!, c.phase === 1, stake, c.prize);

@@ -64,7 +64,7 @@ test("route weights and HP intervals hold across all floors", () => {
         encounter(s, f.enemies[0]);
         expect(s.combat!.hp).toBeGreaterThanOrEqual(f.min);
         expect(s.combat!.hp).toBeLessThanOrEqual(
-          f.max + (s.floor === 1 ? 0 : 3),
+          f.max + (s.floor === 1 ? 0 : 4),
         );
       }
     }

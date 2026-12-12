@@ -5,7 +5,7 @@ import { use } from "../src/engine/consumables";
 import { shop, buy } from "../src/engine/economy";
 import { prepareChief } from "../src/engine/services";
 import { raise } from "../src/engine/wager";
-import type { Item } from "../src/content/items";
+
 /** Confirm a single command through the same reducer as the ring. */
 function select(s: ReturnType<typeof start>, index: number) {
   act(s, { type: "select", index });
@@ -34,7 +34,7 @@ test.each([
   "net",
   "switch",
   "elixir",
-] as Item[])("use %s on a live hand", (k) => {
+] as const)("use %s on a live hand", (k) => {
   const s = start(5);
   encounter(s, 4);
   const c = s.combat!;
@@ -54,7 +54,7 @@ test.each([
       net: s.net,
       switch: c.foe[0],
       elixir: s.gold,
-    }[k as "dice"],
+    }[k],
   ).toEqual(
     {
       dice: 5,
@@ -64,7 +64,7 @@ test.each([
       net: true,
       switch: 2,
       elixir: 18,
-    }[k as "dice"],
+    }[k],
   );
 });
 test("Double Down locks exactly one card and pays once", () => {

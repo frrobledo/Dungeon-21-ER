@@ -114,13 +114,15 @@ export function mirror(canvas: HTMLCanvasElement, p: Page) {
     ctx.font = (selected || i === 0 ? "bold " : "") + "23px monospace";
     ctx.fillStyle = selected ? "#fff0ac" : i === 0 ? "#99e7ad" : "#d4f7da";
     if (
-      (r.content.includes("[") ||
-        (r.content.includes("   ") && r.content.includes(">"))) &&
+      ((p.layout === "combat" && i === 5) ||
+        (r.content.includes("Pause") && r.content.includes(">"))) &&
       !p.detail &&
       r.x !== 378 &&
       i > 0
     ) {
-      const parts = r.content.split(/(\[[^\]]+\]|> [^ ]+(?: card| round)?)/);
+      const parts = r.content.split(
+        /(\[[^\]]+\]|-\w+|> [^ ]+(?: card| round)?)/,
+      );
       ctx.font = "21px monospace";
       ctx.textAlign = "left";
       const scale = Math.min(
@@ -133,7 +135,7 @@ export function mirror(canvas: HTMLCanvasElement, p: Page) {
       let left = 0;
       for (const part of parts) {
         ctx.fillStyle =
-          part.includes("-") && part.startsWith("[-")
+          part.startsWith("-") || part.startsWith("[-")
             ? "#829689"
             : part.startsWith("[") || part.startsWith(">")
               ? "#fff0ac"
@@ -151,6 +153,7 @@ export function mirror(canvas: HTMLCanvasElement, p: Page) {
       continue;
     }
     if (p.detail && r.x !== 378) {
+      if (/^>? *- /.test(r.content)) ctx.fillStyle = "#829689";
       ctx.textAlign = "left";
       ctx.font =
         p.layout === "encounter" && i === 0

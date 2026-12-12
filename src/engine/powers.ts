@@ -77,7 +77,11 @@ function extra(p: Player, c: CombatState) {
       return c.attack ? c.armor + (c.hp * 2 < c.max ? 5 : 0) : 0;
     case "widow":
       return p.hp < 60 &&
-        (c.old || !(score(c.hand) <= 21 && c.hand.some((x) => x < 13)))
+        (c.old ||
+          !(
+            (score(c.hand) <= 21 || (c.saved22 && score(c.hand) === 22)) &&
+            c.hand.some((x) => x < 13)
+          ))
         ? 6
         : 0;
     case "blood":
@@ -93,7 +97,9 @@ function extra(p: Player, c: CombatState) {
     case "ace":
       return c.value === 2 && !c.cancelled ? (c.old ? 20 : 12) : 0;
     case "collector":
-      return Math.min(10, 2 * Math.floor(p.gold / 25));
+      return c.old
+        ? Math.min(10, 2 * Math.floor(p.gold / 25))
+        : Math.min(8, 2 * Math.floor(p.gold / 50));
     default:
       return 0;
   }
@@ -123,7 +129,7 @@ export function warning(p: Player, c: CombatState): string {
     case "brass":
       return c.attack ? "Punch +8" : "Guard then +8";
     case "jack":
-      return c.attack ? "Smash " + plus : "Guard charges";
+      return c.attack ? "Smash " + plus : "Guard > Smash";
     case "eater":
       return "Drain 5";
     case "widow":
@@ -141,7 +147,7 @@ export function warning(p: Player, c: CombatState): string {
     case "executioner":
       return "Bust +10";
     case "knight":
-      return "21 hits x2";
+      return c.old ? "21 hits x2" : "Combo stops x2";
     case "ace":
       return c.value === 1
         ? "Combo stops +" + (c.old ? 20 : 12)
@@ -231,7 +237,7 @@ export function modify(
       break;
     case "croupier":
       if (c.value === 0) dealt -= 4 * c.hand.filter((x) => x % 13 >= 10).length;
-      if (c.value === 1 && taken && c.hand.length === 2) taken += 6;
+      if (c.value === 1 && !c.sand && taken && c.hand.length === 2) taken += 6;
       if (c.value === 2) {
         taken = Math.round(taken * 1.5);
         dealt = Math.round(dealt * 1.5);

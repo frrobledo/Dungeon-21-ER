@@ -13,7 +13,7 @@ import { buy, chest, choose, shop, trade, reward } from "./economy";
 import { show, type GameState } from "./state";
 export type GameAction =
   { type: "select"; index: number } | { type: "move"; delta: number };
-import { count } from "./actions";
+import { count, fightActions } from "./actions";
 export { count };
 /** Consume all routes together so neither reloading nor a back gesture can reroll. */
 function enter(s: GameState, index: number) {
@@ -75,7 +75,7 @@ export function act(s: GameState, action: GameAction, rest = 0) {
     case "bet": {
       const c = s.combat!;
       if (i === 2) {
-        show(s, "fight", 4);
+        show(s, "fight", fightActions.indexOf("Bet"));
         return;
       }
       if (!raise(s, i === 1)) return;
@@ -141,7 +141,10 @@ export function act(s: GameState, action: GameAction, rest = 0) {
         return;
       }
       if (i < s.bag.length) s.bag[i] = s.loot!;
-      else s.message = ["Left the item behind"];
+      else {
+        delete s.found;
+        s.message = ["Left the item behind"];
+      }
       delete s.loot;
       show(s, "result");
       return;
@@ -170,21 +173,21 @@ export function act(s: GameState, action: GameAction, rest = 0) {
   const c = s.combat!;
   if (s.screen === "bag") {
     if (i === s.bag.length) {
-      show(s, "fight", 3);
+      show(s, "fight", fightActions.indexOf("Bag"));
       return;
     }
     if (!use(s, c, i)) return;
-  } else if (i === 4) {
+  } else if (fightActions[i] === "Bet") {
     if (!betReason(s, c) || !betReason(s, c, true)) show(s, "bet");
     return;
-  } else if (i === 3) {
-    show(s, "bag");
+  } else if (fightActions[i] === "Bag") {
+    if (s.bag.length) show(s, "bag");
     return;
-  } else if (i === 0) {
+  } else if (fightActions[i] === "Hit") {
     if (hand(c).total >= 21) return;
     hit(c);
   } else {
-    c.playerAttack = i === 1;
+    c.playerAttack = fightActions[i] === "Atk";
     show(s, "reveal");
     return;
   }
@@ -197,7 +200,7 @@ export function act(s: GameState, action: GameAction, rest = 0) {
     has(s, "cheat")
   ) {
     c.hand.pop();
-    c.cheated = true;
+    c.cheatNow = c.cheated = true;
     c.playerAttack = false;
     show(s, "reveal");
   } else if (hand(c).total > 21) show(s, "reveal");

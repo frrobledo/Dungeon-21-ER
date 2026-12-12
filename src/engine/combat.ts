@@ -1,9 +1,9 @@
 import { matching, has, effects } from "./relics";
-import { power, modify, drain } from "./powers";
+import { modify, drain } from "./powers";
 import { hand } from "./poker";
-import { shuffle, score, rank } from "./blackjack";
+import { shuffle, score } from "./blackjack";
 import { intent } from "./enemy-ai";
-import { harm, heal, maxHP, type Player } from "./inventory";
+import { harm, heal, type Player } from "./inventory";
 import type { Stream } from "./random";
 import type { Item } from "../content/items";
 export interface CombatState {
@@ -19,6 +19,7 @@ export interface CombatState {
   nextPeek?: boolean;
   sleeve?: boolean;
   cheated?: boolean;
+  cheatNow?: boolean;
   sand?: boolean;
   doubleDown?: boolean;
   stake?: number;
@@ -144,10 +145,21 @@ export function resolve(p: Player, c: CombatState, attack: boolean, rest = 0) {
     tags: string[] = [];
   c.playerAttack = attack && h.valid;
   const { bonus, block } = effects(p, c, h);
+  if (c.saved22) tags.push("Roulette");
+  if (c.doubleDown) tags.push("Double");
+  if (c.cheatNow) tags.push("Cheat: Def");
+  if (!attack && base) tags.push("Riposte");
+  if (!c.attack && attack && incoming && h.valid) tags.push("Foe riposte");
+  if (c.id === 4 && dealt && c.armor) tags.push("Tax -" + c.armor * 3);
+  if (c.id === 19 && c.value === 2)
+    tags.push(c.cancelled ? "Mark broken" : "Execute");
+  if (c.id === 9 && c.attack && incoming) tags.push("Smash");
+  if (c.double) tags.push("Both x2");
+  if (c.phase === 1 && a === b) tags.push("Dealer wins tie");
   const wins = h.valid && (a > b || b > 21);
   if (dealt) dealt += bonus;
   if (!c.old && p.floor === 4 && attack && a === 21 && wins && dealt) {
-    dealt += c.old ? 4 : 5;
+    dealt += 4;
     tags.push("21 +4");
   }
   ({ taken, dealt } = modify(p, c, h, dealt, taken));
@@ -176,7 +188,7 @@ export function resolve(p: Player, c: CombatState, attack: boolean, rest = 0) {
     dealt >= c.hp &&
     taken - (p.shield ? 10 : 0) >= before
   ) {
-    tags.push("Last Stand: 1 HP");
+    tags.unshift("Last Stand: 1 HP");
     taken = before - 1 + (p.shield ? 10 : 0);
   }
   const loss = Math.min(before, Math.max(0, taken - (p.shield ? 10 : 0)));
@@ -243,16 +255,30 @@ export function resolve(p: Player, c: CombatState, attack: boolean, rest = 0) {
     b;
   const delta = before - p.hp,
     foeLoss = enemy - c.hp;
+  if (attack && c.attack && h.valid && b <= 21 && !tags.length) {
+    const mult = c.old ? "1.5" : "1.25";
+    tags.push(
+      a === b && c.phase !== 1
+        ? "Tie: both x1"
+        : wins
+          ? "You x" + mult + "   Foe x0.5"
+          : "You x0.5   Foe x" + mult,
+    );
+  }
+  if (c.nextBlock) tags.push("Block " + c.nextBlock + " next");
+  if (c.nextPeek) tags.push("Spoon");
+  if (c.stolen) tags.push(c.stolen + " C stolen");
+  if (foeLoss < 0) tags.push("Foe heals " + -foeLoss);
   if (revived) tags.unshift("Second Chance");
   c.receipt = {
     before,
     after: p.hp,
     taken: loss,
-    dealt: foeLoss,
+    dealt: Math.max(0, foeLoss),
     base,
     incoming,
     bonus: base ? bonus : 0,
-    block,
+    block: block + (c.extraBlock ?? 0),
     modifier: dealt - base - (base ? bonus : 0),
     combo: h.combo,
     tags,

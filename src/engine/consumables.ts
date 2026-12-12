@@ -74,7 +74,7 @@ export function use(p: Player, c: CombatState, index: number) {
       p.net = true;
       break;
     case "elixir": {
-      heal(p, 30);
+      heal(p, half ? 15 : 30);
       const fee = Math.ceil(p.gold / 10);
       p.gold -= fee;
       p.spent = (p.spent ?? 0) + fee;

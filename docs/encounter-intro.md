@@ -5,7 +5,7 @@ Before the first hand of a battle, the encounter screen places the monster portr
 The input is a new opponent selected by a route, by floor progression or by a story outcome. The output is a saved opening hand and a page with the opponent name, drawing and rule text. The King of Diamonds, for example, explains that he starts with three tax chips, each chip absorbs three damage and combos break two chips.
 
 - `src/engine/dungeon.ts` prepares the hand and opens the encounter. Story ambushes keep their own screen and story text.
-- `src/engine/game.ts` opens combat through `focusHand(s)`, which highlights Attack for an opening 21.
+- `src/engine/game.ts` opens combat through `focusHand(s)`, which highlights Attack from hard 17 or soft 18 and on a known bust.
 - `src/ui/guide.ts` shares `powerRules` between the intro and Rules & Relics.
 - `src/ui/screens.ts`, `src/ui/renderer.ts` and `src/platform/bridge.ts` render the two-column layout in the phone preview and on the glasses.
 

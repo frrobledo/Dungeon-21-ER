@@ -1,3 +1,4 @@
+import type { CombatState } from "../engine/combat";
 import { floors } from "../content/floors";
 import { monsters, type Power } from "../content/monsters";
 import type { GameState } from "../engine/state";
@@ -34,24 +35,30 @@ export const help = [
     "Run (3) +6, two pair +8, pair +4",
   ],
   [
-    "RAISE",
+    "BET ON YOUR OPENING TWO",
     "Stake 10 chips once per fight.",
     "Higher hand pays 25, tie pays 10.",
     "A bust always loses your stake.",
-    "You may still Hit, Atk or Def.",
+    "Vault doubles Raise and payout.",
+  ],
+  [
+    "DOUBLE DOWN",
+    "Stake 25. Draw one and attack.",
+    "Win 50 and double base damage.",
+    "Dealer wins ties. One bet per fight.",
   ],
   [
     "RELICS",
-    "First regular win gives a relic.",
-    "Each early chief gives another.",
+    "Match two suits for a perk.",
+    "Pause for Rules & Relics.",
     "H hearts, D diamonds",
     "C clubs, S spades. J is the vault.",
   ],
   [
     "HAND DISPLAY",
     "+ means extra damage on a hit.",
-    "B means damage blocked.",
-    "N shows next card. I is Insurance.",
+    "Blk means damage blocked.",
+    "N: preview. Ins: Insurance.",
     "-5 marks a Forged Card.",
   ],
   [
@@ -105,7 +112,7 @@ export const powerRules: Record<Power | "legacy", readonly string[]> = {
   ],
   joker: ["Opens with an attack.", "Copies your action, then inverts."],
   wheel: ["Matching parity costs 8 damage."],
-  collector: ["Adds 2 per 25 chips, up to 10."],
+  collector: ["Adds 2 per 50 chips, up to 8."],
   croupier: [
     "Each face costs 4 damage, then",
     "two cards take 6 extra, then",
@@ -119,11 +126,39 @@ export const powerRules: Record<Power | "legacy", readonly string[]> = {
     "hits to 19. Your combos deal +8.",
   ],
 };
+/** Describe the actual deal rules, including old fights and scaled House thresholds. */
+export function instructions(c: CombatState) {
+  const k = power(c);
+  if (k === "house")
+    return [
+      "Dealer wins ties. Stands 17.",
+      "At " +
+        Math.floor((c.max * 2) / 3) +
+        " HP, both double every other hand.",
+      "At " + Math.floor(c.max / 3) + ", Devil stands 19.",
+      "Your combos then add 8.",
+    ];
+  if (c.old) {
+    const previous: Partial<Record<Power, string>> = {
+      dice: "Roll 1-6 damage.",
+      leech: "Items heal 3.",
+      guard: "Starts with 10 armor.",
+      brass: "Guard then +8.",
+      widow: "Below 60 HP take +6.",
+      surgeon: "Drinks heal half.",
+      knight: "Its 21 doubles damage.",
+      collector: "Adds 2 per 25 chips, max 10.",
+      ace: "Combos cancel Execute +20 during Mark.",
+    };
+    if (k !== "legacy" && previous[k]) return [previous[k]!];
+  }
+  return powerRules[k];
+}
 /** Build a scroll-free table reference followed by one page per owned relic. */
 export function guide(s: GameState) {
   const c = s.combat;
   const info = c
-    ? [monsters[c.id].name, warning(s, c), ...powerRules[power(c)]]
+    ? [monsters[c.id].name, warning(s, c), ...instructions(c)]
     : [
         "TABLE RULES",
         "Choose a rival to see its power.",

@@ -52,12 +52,17 @@ async function boot() {
     rendering = false;
   /** Discard stale gestures on suspension. Recover before accepting more input. */
   function send(g?: Gesture, automatic = false) {
-    if (g && g !== "Double" && !failed && (rendering || controller.revealing))
-      return;
     const seen = frame;
     const accepted = gate.accept(g);
     if (!accepted) return;
     const { stamp, gesture } = accepted;
+    if (
+      gesture &&
+      gesture !== "Double" &&
+      !failed &&
+      (rendering || controller.revealing)
+    )
+      return;
     queue = queue
       .then(async () => {
         if (stamp !== gate.generation) return;

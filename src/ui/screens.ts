@@ -1,7 +1,7 @@
 import { summary } from "./summary";
 import { steps } from "../engine/modes";
 import { contracts } from "../engine/state";
-import { actions, services, bets } from "../engine/actions";
+import { actions, services, bets, fightActions } from "../engine/actions";
 import { betReason, terms } from "../engine/wager";
 import { prices, pitReason, descriptions } from "../engine/services";
 import { shopReason } from "../engine/economy";
@@ -9,28 +9,29 @@ import { reason } from "../engine/consumables";
 import { hallRules, eliteRules } from "../engine/routes";
 import { risks } from "../content/review";
 import { explain } from "../engine/receipt";
-import { fightActions } from "../engine/actions";
+
 import { soft } from "../engine/blackjack";
 import { capacity } from "../engine/inventory";
-import { guide, help, powerRules } from "./guide";
+import { guide, help, instructions } from "./guide";
 export { help };
 import { card, hand } from "../engine/poker";
 import {
   suits,
   matching,
+  synergy,
   effects,
   has,
   relics,
   type Relic,
 } from "../engine/relics";
-import { power, warning } from "../engine/powers";
+import { warning } from "../engine/powers";
 import { events } from "../content/events";
 import { floors } from "../content/floors";
 import { items } from "../content/items";
 import { monsters } from "../content/monsters";
 import { rank, score } from "../engine/blackjack";
 import { usable, needsCard } from "../engine/combat";
-import { affordable, allowed, price } from "../engine/economy";
+import { allowed, price } from "../engine/economy";
 import type { GameState } from "../engine/state";
 /** Numeric art IDs identify portraits (-1 is the dealer). Relic keys identify item sprites. */
 export type PageArt = number | Relic;
@@ -141,7 +142,7 @@ export function page(s: GameState): Page {
           s.exchangeKind === "altar"
             ? "Sacrifice"
             : s.screen === "swap"
-              ? "Replace relic"
+              ? "Take " + relics[s.candidate ?? "heart"][0] + "?"
               : "Exchange",
           ...[
             ...s.relics.map((k, j) => choice(suits[k] + " " + relics[k][0], j)),
@@ -164,6 +165,7 @@ export function page(s: GameState): Page {
             "/2",
           ...s.offers.map((k, j) => choice(suits[k] + " " + relics[k][0], j)),
           choice("Pause", s.offers.length),
+          synergy[suits[relic]],
         ],
       };
     }
@@ -198,7 +200,10 @@ export function page(s: GameState): Page {
       const e = events[s.event];
       return {
         stats,
-        detail: e.line,
+        detail:
+          e.choices[i]?.label === "Walk away"
+            ? "Leave without trading."
+            : e.line,
         lines: [
           e.name,
           ...e.choices.map((o, j) => mark(o.label, j, i, allowed(s, o))),
@@ -214,7 +219,7 @@ export function page(s: GameState): Page {
         art: artId(c!),
         detail:
           (c!.elite ? c!.elite + " " + eliteRules[c!.elite] + ". " : "") +
-          powerRules[power(c!)].join(" ") +
+          instructions(c!).join(" ") +
           " Stands " +
           c!.stand +
           ".",
@@ -371,7 +376,7 @@ export function page(s: GameState): Page {
       const detail = item
         ? items[item].effect + " " + reason(s, c!, item)
         : "Return to play. Item limit " +
-          (has(s, "sleeve") ? 2 : 1) +
+          (has(s, "sleeve") || c!.sleeve ? 2 : 1) +
           " per round.";
       return {
         stats,
@@ -388,11 +393,14 @@ export function page(s: GameState): Page {
         h = hand(m);
       const { bonus, block } = effects(s, m, h);
       const effect = [
-        m.peek ? "Next " + card(m.deck.at(-1)!) : "",
+        m.peek ? "N " + card(m.deck.at(-1)!) : "",
         m.forged ? "-5" : "",
         s.shield ? "Ins" : "",
         s.net ? "Net" : "",
         m.bet === "open" ? "Bet" : "",
+        m.extraBlock ? "B" + m.extraBlock : "",
+        m.sand ? "Sand" : "",
+        m.elite ? m.elite.slice(0, 3) : "",
       ]
         .filter(Boolean)
         .join(" ");
@@ -419,7 +427,7 @@ export function page(s: GameState): Page {
         lines: [
           header + " " + effect,
           monsters[m.id].name + " " + m.hp + " HP",
-          "━".repeat(bar) + "─".repeat(10) + "  Stands " + m.stand,
+          "━".repeat(bar) + "─".repeat(10 - bar) + "  Stands " + m.stand,
           (m.attack ? "Atk " : "Def ") + card(m.foe[0]) + " / " + warning(s, m),
           face + value,
           fightActions
@@ -549,7 +557,7 @@ export function overlay(mode: Overlay, index: number, s?: GameState): Page {
   if (mode === "home")
     return {
       art: -1,
-      lines: ["DUNGEON 21 · THE HOUSE ALWAYS WINS", ...actions],
+      lines: ["DUNGEON 21 · THE HOUSE REBORN", ...actions],
     };
   return {
     lines:

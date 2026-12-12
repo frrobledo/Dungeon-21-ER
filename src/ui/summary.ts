@@ -1,3 +1,4 @@
+import { explain } from "../engine/receipt";
 import { points } from "../engine/modes";
 import { monsters } from "../content/monsters";
 import { suits, matching, relics } from "../engine/relics";
@@ -29,7 +30,11 @@ export function summary(s: GameState): Page[] {
           ? "Your soul is free."
           : "Fell to " + (s.combat ? monsters[s.combat.id].name : "the table"),
         s.message[0] ?? "",
-        s.combat?.receipt?.tags.join(" ") || s.message[1] || "",
+        s.combat?.receipt
+          ? s.combat.receipt.tags.includes("Last Stand: 1 HP")
+            ? "Last Stand: 1 HP"
+            : s.message[1] || explain(s.combat.receipt)[2]
+          : s.message[1] || "",
         "Score " + points(s) + "   Swipe for stats",
       ],
     },

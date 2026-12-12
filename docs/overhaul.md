@@ -41,3 +41,7 @@ src/engine/relics.ts maps all 26 passives to four suits. `offer(s)` prefers a se
 ## Run setup and results
 
 Select New Run, mode and one optional contract. src/engine/modes.ts contains the UTC daily seed, fork counts, Endless reset and score calculation. Daily confirms before overwriting the journal. Only one attempt date travels into the next run. Quick uses I, III and V with an opening draft. Standard and Quick winners can select Endless in the summary, then retire after a chief. Swipe through the run-only records in src/ui/summary.ts. `npm test -- modes controller` checks setup and transitions.
+
+## Release checks
+
+Read [balance and outlier results](balance.md), [controls and gallery](display.md), [mode rules](dungeon.md), [economy](economy.md), [powers](powers.md), [save migration](storage.md) and [manual validation](release.md). The release keeps stable monster IDs and the local package identifier. Rebuild with `npm run bundle`. No distribution step is included.

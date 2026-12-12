@@ -106,6 +106,12 @@ export function allowed(s: GameState, o: Option) {
     s.hp > (o.blood ?? 0)
   );
 }
+/** Paid guaranteed items or recovery count as purchases. Wagers and tolls do not. */
+function outcomePurchase(o: Option) {
+  return (
+    !!o.cost && o.outcomes.every((x) => x.item || x.random || (x.hp ?? 0) > 0)
+  );
+}
 /** Settle one story choice and route its result to a receipt, fight or defeat. */
 export function choose(s: GameState, o: Option) {
   if (!allowed(s, o)) return;
@@ -118,8 +124,11 @@ export function choose(s: GameState, o: Option) {
   }
   const cost = o.cost ?? 0,
     blood = o.blood ?? 0;
-  s.spent += cost;
-  s.gold -= cost;
+  if (outcomePurchase(o)) pay(s, cost);
+  else {
+    s.spent += cost;
+    s.gold -= cost;
+  }
   s.hp -= blood;
   const out = o.outcomes[roll(s, o.outcomes.length)];
   if (out.fight) {

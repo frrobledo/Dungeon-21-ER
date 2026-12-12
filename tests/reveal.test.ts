@@ -38,7 +38,7 @@ test("enemy and difficulty are public before selecting a table", () => {
     { kind: "Shop", id: 0 },
   ];
   const text = page(s).lines.join(" ");
-  expect(text).toContain("Hard");
+  expect(text).toContain("Medium");
   expect(text).toContain("Iron Turtle");
 });
 test("the bouncer pays or announces an ambush", () => {
