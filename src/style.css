@@ -1,0 +1,77 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 20%, #19352d, #080f0e 75%);
+  color: #e9dfbc;
+  font-family: monospace;
+}
+main {
+  width: min(94vw, 680px);
+  padding: clamp(6px, 2vw, 24px);
+}
+header,
+nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+header {
+  margin-bottom: 20px;
+  letter-spacing: 2px;
+  font-weight: bold;
+}
+output,
+footer {
+  font: 12px system-ui;
+  color: #98b7a5;
+  letter-spacing: 0;
+  text-align: center;
+}
+section {
+  padding: 10px;
+  border: 1px solid #718877;
+  border-radius: 12px;
+  background: #061610;
+  box-shadow:
+    0 12px 40px #0006,
+    inset 0 0 0 4px #172a22;
+}
+canvas {
+  display: block;
+  width: 100%;
+}
+nav {
+  margin: 22px 0;
+}
+button {
+  color: inherit;
+  background: #1a3028;
+  border: 1px solid #455e51;
+  border-radius: 9px;
+  min-height: 64px;
+  flex: 1;
+  font-size: 21px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:hover {
+  border-color: #d6c085;
+}
+button:active {
+  transform: translateY(2px);
+}
+button[value="Tap"] {
+  color: #102218;
+  background: #e6d39a;
+}
+small {
+  display: block;
+  font: 14px monospace;
+  margin-top: 3px;
+}

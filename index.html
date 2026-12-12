@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Dungeon 21</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <span>◆ &nbsp; DUNGEON 21</span><output>Waiting for Even Hub</output>
+      </header>
+      <section>
+        <canvas
+          width="576"
+          height="288"
+          aria-label="Dungeon 21 game display"
+        ></canvas>
+      </section>
+      <nav>
+        <button value="Up">↑ <small>Up</small></button
+        ><button value="Down">↓ <small>Down</small></button
+        ><button value="Tap">◆ <small>Tap</small></button
+        ><button value="Double">↶ <small>Back</small></button>
+      </nav>
+      <footer>
+        Swipe to move &nbsp; · &nbsp; Tap to select &nbsp; · &nbsp; Double tap
+        to pause
+      </footer>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

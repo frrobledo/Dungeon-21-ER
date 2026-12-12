@@ -1,0 +1,105 @@
+import { start } from "../engine/dungeon";
+import { act, count } from "../engine/game";
+import type { GameState } from "../engine/state";
+import { menu, help, overlay, type Overlay } from "../ui/screens";
+import type { Journal } from "./storage";
+export type Gesture = "Up" | "Down" | "Tap" | "Double";
+/** Keep transient menus separate from the durable run. */
+export class Controller {
+  mode: Overlay = "home";
+  index = 0;
+  run?: GameState;
+  private origin: Overlay = "home";
+  /** Bind storage, a seed generator and the explicit host close operation. */
+  constructor(
+    private journal: Journal<GameState>,
+    private seed: () => number,
+    private close: () => Promise<void>,
+  ) {}
+  /** Restore the latest checkpoint without replaying a selection. */
+  async load() {
+    this.run = await this.journal.load();
+    if (!this.run) this.set("home");
+  }
+  /** Build the current display from durable and transient state. */
+  view() {
+    return overlay(this.mode, this.index, this.run);
+  }
+  /** Open a transient panel with its first option selected. */
+  private set(mode: Overlay) {
+    this.mode = mode;
+    this.index = 0;
+  }
+  /** Publish changes only after the journal has confirmed the new copy. */
+  private async commit(next: GameState) {
+    await this.journal.save(next);
+    this.run = next;
+  }
+  /** Process one gesture. The caller serializes input and display operations. */
+  async input(g: Gesture) {
+    const s = this.run,
+      delta = g === "Up" ? -1 : g === "Down" ? 1 : 0;
+    if (this.mode === "play" && s) {
+      if (s.screen === "end") {
+        if (!delta) this.set("home");
+        return;
+      }
+      const n = count(s),
+        size = n + Number(s.screen !== "bag" && s.screen !== "replace");
+      const next = structuredClone(s);
+      if (delta) next.cursor = (s.cursor + size + delta) % size;
+      else if (g === "Double" && s.screen === "bag")
+        act(next, { type: "select", index: n - 1 });
+      else if (g === "Double" || s.cursor === n) {
+        await this.commit(next);
+        this.set("pause");
+        return;
+      } else act(next, { type: "select", index: s.cursor });
+      await this.commit(next);
+      return;
+    }
+    if (this.mode === "help") {
+      this.index += delta || 1;
+      if (g === "Double" || this.index < 0 || this.index >= help.length)
+        this.set(this.origin);
+      return;
+    }
+    const actions = menu(this.mode, s);
+    if (delta) {
+      this.index = (this.index + actions.length + delta) % actions.length;
+      return;
+    }
+    if (g === "Double") {
+      this.set(this.mode === "pause" ? "play" : "home");
+      return;
+    }
+    switch (actions[this.index]) {
+      case "New Run":
+        if (s && s.screen !== "end") {
+          this.set("confirm");
+          return;
+        }
+      // With no active run, New Run is already confirmed.
+      case "Abandon Run":
+        await this.commit(start(this.seed()));
+        this.set("play");
+        return;
+      case "Resume":
+      case "Continue":
+        this.set("play");
+        return;
+      case "How to Play":
+        this.origin = this.mode;
+        this.set("help");
+        return;
+      case "Exit":
+      case "Save & Exit":
+        if (s) await this.commit(s);
+        this.set("home");
+        await this.close();
+        return;
+      default:
+        this.set("home");
+    }
+  }
+}
