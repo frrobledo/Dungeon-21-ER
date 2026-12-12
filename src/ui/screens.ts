@@ -1,8 +1,8 @@
+import { capacity } from "../engine/inventory";
 import { guide, help } from "./guide";
 export { help };
 import { card, hand } from "../engine/poker";
-import { has } from "../engine/relics";
-import { relics } from "../engine/relics";
+import { effects, has, relics } from "../engine/relics";
 import { warning } from "../engine/powers";
 import { events } from "../content/events";
 import { floors } from "../content/floors";
@@ -58,7 +58,7 @@ export function page(s: GameState): Page {
     c = s.combat,
     i = s.cursor;
   const header =
-    f.mark + "   " + (s.step > f.steps ? "BOSS" : s.step + "/" + f.steps);
+    f.mark + " " + (s.step > f.steps ? "BOSS" : s.step + "/" + f.steps);
   const stats = "HP " + s.hp + "  C " + s.gold;
   const list = (name: string, ...rows: string[]): Page => ({
     stats,
@@ -223,7 +223,7 @@ export function page(s: GameState): Page {
         stats,
         detail,
         lines: [
-          "Bag   " + s.bag.length + "/" + help.length,
+          "Bag " + s.bag.length + "/" + capacity + " " + warning(s, c!),
           ...s.bag.map((k, j) => mark(items[k].name, j, i, usable(s, c!, k))),
           choice("Back", s.bag.length),
         ],
@@ -232,16 +232,25 @@ export function page(s: GameState): Page {
     case "fight": {
       const m = c!,
         h = hand(m);
+      const { bonus, block } = effects(s, m, h);
+      const mods = (bonus ? " +" + bonus : "") + (block ? " B" + block : "");
       const effect = [
-        m.peek ? "Next " + card(m.deck.at(-1)!) : "",
+        m.peek ? "N " + card(m.deck.at(-1)!) : "",
         m.forged ? "-5" : "",
-        s.shield ? "Ins" : "",
+        s.shield ? "I" : "",
         m.bet === "open" ? "Bet" : "",
       ]
         .filter(Boolean)
         .join(" ");
       const cards = m.hand.map(card).join(" ");
-      const value = " = " + h.total + " " + h.combo;
+      const value = " = " + h.total + " " + h.combo + mods;
+      const compact = m.hand.map(card).join("");
+      const face =
+        cards.length + value.length <= 38
+          ? cards
+          : compact.length + value.length <= 38
+            ? compact
+            : ".." + m.hand.slice(-5).map(card).join("");
       return {
         stats,
         art: artId(m),
@@ -253,11 +262,9 @@ export function page(s: GameState): Page {
                 ? "Classic"
                 : "Stake 10 / Pay 25"
             : (header + " " + effect).trim(),
-          monsters[m.id].name + "  " + m.hp + " HP",
+          monsters[m.id].name + " " + m.hp + " HP",
           (m.attack ? "Atk " : "Def ") + card(m.foe[0]) + " / " + warning(s, m),
-          (cards.length + value.length > 38
-            ? m.hand.map(card).join("")
-            : cards) + value,
+          face + value,
           [
             "Hit",
             "Atk",
@@ -276,7 +283,7 @@ export function page(s: GameState): Page {
         stats,
         art: artId(c!),
         lines: [
-          header + " " + warning(s, c!),
+          header + (c!.stolen ? " Lost " + c!.stolen + "C" : ""),
           ...s.message,
           choice("Next round", 0),
           choice("Pause", 1),

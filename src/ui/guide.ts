@@ -44,7 +44,14 @@ export const help = [
     "First regular win gives a relic.",
     "Each early chief gives another.",
     "H hearts, D diamonds",
-    "C clubs, S spades. J hall is wild.",
+    "C clubs, S spades. J is the vault.",
+  ],
+  [
+    "HAND DISPLAY",
+    "+ means extra damage on a hit.",
+    "B means damage blocked.",
+    "N shows next card. I is Insurance.",
+    "-5 marks a Forged Card.",
   ],
   [
     "SURVIVAL",

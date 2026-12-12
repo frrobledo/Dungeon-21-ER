@@ -147,6 +147,7 @@ export function finish(s: GameState, attack: boolean, rest = 0) {
     boss ? maxHP : 12 + (legal && has(s, "heart") ? 3 * suit(c, 0) : 0),
   );
   s.message.push("Victory! +" + gold + " C   +" + restored + " HP");
+  if (c.stolen) s.message.push("Reclaimed " + c.stolen + " C");
   s.won = boss && s.floor === floors.length;
   show(s, s.won ? "end" : "result");
 }

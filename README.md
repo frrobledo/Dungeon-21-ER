@@ -1,14 +1,18 @@
-# Dungeon 21
+# Dungeon 21 — The House Always Wins
 
 A single-player, offline blackjack roguelike for Even G2 and R1. The Even App on the paired phone runs the game and stores one expedition. No account data, external assets or network permissions are requested by the game.
 
-![A 20-point hand against a defending rat on the Even Hub simulator](docs/images/combat.png)
+![A straight flush against the Ace of Spades in the browser mirror](docs/images/combat.png)
 
 ## Play
 
-Select **New Run**. Choose one of three independent paths at each fork. Clear four, five and six paths respectively and defeat each floor's boss. Swipe up or down to move, tap to choose and double tap to pause or go back. A visible Pause option works without a double tap. Pick **Save & Home** to return to the title and **Continue** to resume. After defeat or victory the next run starts from scratch.
+You wagered your soul and lost. Pick **New Run** to enter a haunted casino. Choose among three routes at each of 30 forks. Defeat the four suit chiefs and the House in the Black Vault. Draft a relic after your first regular win and each of the first four bosses.
 
-In combat the foe reveals its first card and intent. Hit to draw, Attack to deal damage, Defend to reduce incoming damage or Bag to use one item before acting. Reaching 21 highlights Attack. Going over immediately triggers a counter. See [combat](docs/combat.md), [routes](docs/dungeon.md) and [shops and events](docs/economy.md).
+Swipe to move, tap to choose and double tap for pause or back. Under pause, choose **Rules & Relics** to inspect your opponent and passives. Each decision saves on this phone. A completed expedition cannot be resumed.
+
+Draw toward 21 with **Hit**, then **Atk** or **Def**. Read the rival's power before deciding. The strongest poker combination automatically adds damage or protection. **Bag** opens your four consumable slots. **Raise** stakes 10 chips once per fight on the outcome of that hand.
+
+See [combat](docs/combat.md), [hands and bets](docs/poker.md), [rivals](docs/powers.md), [halls](docs/dungeon.md), [events and items](docs/economy.md), and [save migration](docs/storage.md).
 
 ## Local development
 

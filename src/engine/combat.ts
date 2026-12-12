@@ -123,7 +123,6 @@ export function use(p: Player, c: CombatState, index: number) {
       if (c.wild === c.hand.length) delete c.wild;
       hit(c);
       break;
-    // Smoke is applied after drawing so it cannot undo a monster bust.
   }
   return true;
 }
@@ -162,13 +161,8 @@ export function drawEnemy(c: CombatState) {
   if (needsCard(c)) c.foe.push(c.deck.pop()!);
 }
 /** Finish the enemy hand and update both participants. Return a readable receipt. */
-export function resolve(
-  p: Player,
-  c: CombatState,
-
-  attack: boolean,
-  rest = 0,
-) {
+export function resolve(p: Player, c: CombatState, attack: boolean, rest = 0) {
+  const enemy = c.hp;
   const h = hand(c),
     a = h.total;
   while (needsCard(c)) drawEnemy(c);
@@ -181,8 +175,7 @@ export function resolve(
   if (dealt) dealt += bonus;
   ({ taken, dealt } = modify(p, c, h, dealt, taken));
   taken = Math.max(0, taken - block);
-  const before = p.hp,
-    enemy = c.hp;
+  const before = p.hp;
   const loss = Math.min(before, Math.max(0, taken - (p.shield ? 10 : 0)));
   const revived = harm(p, taken);
   if (has(p, "mirror") && !attack && h.valid && c.attack && b <= 21 && !loss)

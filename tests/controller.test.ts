@@ -75,6 +75,7 @@ test("all display rows fit the G2 canvas, including full inventory and shops", (
     "round",
   ] as const) {
     s.screen = screen;
+    if (screen === "bag") expect(page(s).lines[0]).toContain("4/4");
     const p = page(s),
       lines = rows(p);
     expect(lines.length).toBeLessThanOrEqual(8);
@@ -113,4 +114,63 @@ test("play an expedition with gestures only, reopening at every decision", async
     await a.input("Tap");
   }
   throw Error("Run did not reach a terminal state");
+});
+
+import { decide } from "../scripts/policies";
+import { act } from "../src/engine/game";
+import { floors } from "../src/content/floors";
+/** Find a reproducible winning sequence through the engine, then replay through gestures. */
+test("replay a five-hall victory with only ring inputs", async () => {
+  let seed = 1;
+  for (; seed <= 100; seed++) {
+    const run = start(seed);
+    for (let step = 0; run.screen !== "end" && step < 3000; step++)
+      act(run, { type: "select", index: decide(run, "Adaptive") });
+    if (run.won && run.relics.length === 5) break;
+  }
+  expect(seed).toBeLessThanOrEqual(100);
+  const data = new Map<string, string>();
+  const controller = new Controller(
+    new Journal<GameState>({
+      async getLocalStorage(k) {
+        return data.get(k) ?? "";
+      },
+      async setLocalStorage(k, v) {
+        data.set(k, v);
+        return true;
+      },
+    }),
+    () => seed,
+    async () => {},
+  );
+  await controller.input("Tap");
+  let choices = 0,
+    chiefs = 0;
+  for (let step = 0; controller.run!.screen !== "end" && step < 3000; step++) {
+    const s = controller.run!;
+    if (s.screen === "paths") choices++;
+    if (
+      s.screen === "fight" &&
+      s.combat!.id === floors[s.floor - 1].chief &&
+      s.combat!.turn === 1 &&
+      s.combat!.hand.length === 2 &&
+      !s.combat!.used &&
+      !s.combat!.bet
+    ) {
+      await controller.input("Double");
+      await controller.input("Up");
+      await controller.input("Tap");
+      expect(controller.mode).toBe("guide");
+      await controller.input("Double");
+      await controller.input("Tap");
+    }
+    if (s.screen === "intro") chiefs++;
+    const i = decide(s, "Adaptive");
+    for (let j = 0; controller.run!.cursor !== i && j < 9; j++)
+      await controller.input("Down");
+    expect(controller.view().lines.join(" ")).toContain(">");
+    await controller.input("Tap");
+  }
+  expect([choices, chiefs, controller.run!.relics.length]).toEqual([30, 5, 5]);
+  expect(controller.view().lines[0]).toBe("YOU BROKE THE HOUSE");
 });

@@ -5,7 +5,7 @@ export const profiles = {
   reckless: [90, 19],
   cautious: [60, 15],
 } as const;
-type Profile = keyof typeof profiles;
+
 /** Power identifiers are stable keys for rules and art. */
 export const monsters = [
   { name: "Chip Mimic", power: "mimic", profile: "cautious", difficulty: 1 },
