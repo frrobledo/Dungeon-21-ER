@@ -1,3 +1,4 @@
+import { events } from "../content/events";
 import { floors } from "../content/floors";
 import { monsters } from "../content/monsters";
 import { roll } from "./random";
@@ -12,7 +13,7 @@ export function routes(s: GameState): DungeonNode[] {
     const n = roll(s, 100);
     if (n < combat)
       return { kind: "Combat", id: (s.floor - 1) * 5 + roll(s, 4) };
-    if (n < event) return { kind: "Event", id: roll(s, 12) };
+    if (n < event) return { kind: "Event", id: roll(s, events.length) };
     return { kind: n < chest ? "Chest" : "Shop", id: 0 };
   });
 }

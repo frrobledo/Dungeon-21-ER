@@ -1,0 +1,101 @@
+import { events } from "../content/events";
+import { hit, use } from "./combat";
+import { score } from "./blackjack";
+import { advance, encounter, finish, focusHand, nextRound } from "./dungeon";
+import { buy, chest, choose, shop } from "./economy";
+import { show, type GameState } from "./state";
+export type GameAction =
+  { type: "select"; index: number } | { type: "move"; delta: number };
+/** Return the number of game options, excluding the host pause shortcut. */
+export function count(s: GameState) {
+  switch (s.screen) {
+    case "paths":
+      return 3;
+    case "fight":
+      return 4;
+    case "shop":
+      return s.stock.length + 2;
+    case "bag":
+    case "replace":
+      return s.bag.length + 1;
+    case "event":
+      return events[s.event].choices.length;
+    case "end":
+      return 0;
+    default:
+      return 1;
+  }
+}
+/** Consume all routes together so neither reloading nor a back gesture can reroll. */
+function enter(s: GameState, index: number) {
+  const path = s.paths[index];
+  s.paths = [];
+  switch (path.kind) {
+    case "Combat":
+      encounter(s, path.id);
+      break;
+    case "Chest":
+      chest(s);
+      break;
+    case "Shop":
+      shop(s);
+      break;
+    case "Event":
+      s.event = path.id;
+      show(s, "event");
+  }
+}
+/** Apply a selection to a mutable run. Only the simulator supplies a rest bonus. */
+export function act(s: GameState, action: GameAction, rest = 0) {
+  const n = count(s);
+  if (!n) return;
+  if (action.type === "move") {
+    s.cursor = (s.cursor + action.delta + n) % n;
+    return;
+  }
+  const i = action.index;
+  if (!Number.isInteger(i) || i < 0 || i >= n) return;
+  switch (s.screen) {
+    case "paths":
+      enter(s, i);
+      return;
+    case "event":
+      choose(s, events[s.event].choices[i]);
+      return;
+    case "shop":
+      if (i === n - 1) advance(s);
+      else buy(s, i);
+      return;
+    case "replace":
+      if (i < s.bag.length) s.bag[i] = s.loot!;
+      else s.message = ["Left the item behind"];
+      delete s.loot;
+      show(s, "result");
+      return;
+    case "result":
+      advance(s);
+      return;
+    case "round":
+      nextRound(s);
+      return;
+  }
+  const c = s.combat!;
+  if (s.screen === "bag") {
+    if (i === s.bag.length) {
+      show(s, "fight", 3);
+      return;
+    }
+    if (!use(s, c, i)) return;
+  } else if (i === 3) {
+    show(s, "bag");
+    return;
+  } else if (i === 0) {
+    if (score(c.hand) >= 21) return;
+    hit(c);
+  } else {
+    finish(s, i === 1, rest);
+    return;
+  }
+  if (score(c.hand) > 21) finish(s, false, rest);
+  else focusHand(s);
+}
