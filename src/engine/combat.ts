@@ -103,7 +103,12 @@ export function use(p: Player, c: CombatState, index: number) {
   p.bag.splice(index, 1);
   if (c.used) c.second = item;
   else c.used = item;
-  if (power(c) === "leech") c.hp = Math.min(c.max, c.hp + 3);
+  if (power(c) === "leech") {
+    if (!c.old && c.hp === c.max) c.armor = Math.min(6, c.armor + 3);
+    else c.hp = Math.min(c.max, c.hp + 3);
+  }
+  const half =
+    power(c) === "surgeon" && (c.old || c.hand.length < 3 || !hand(c).valid);
   switch (item) {
     case "smoke":
       c.forged = true;
@@ -121,10 +126,10 @@ export function use(p: Player, c: CombatState, index: number) {
       c.wild = c.hand.length - 1;
       break;
     case "small":
-      heal(p, power(c) === "surgeon" ? 10 : 20);
+      heal(p, half ? 10 : 20);
       break;
     case "large":
-      heal(p, power(c) === "surgeon" ? 22 : 45);
+      heal(p, half ? 22 : 45);
       break;
     case "shield":
       p.shield = true;
@@ -201,9 +206,14 @@ export function resolve(p: Player, c: CombatState, attack: boolean, rest = 0) {
     tags: string[] = [];
   c.playerAttack = attack && h.valid;
   const { bonus, block } = effects(p, c, h);
+  const wins = h.valid && (a > b || b > 21);
   if (dealt) dealt += bonus;
+  if (!c.old && p.floor === 4 && attack && a === 21 && wins && dealt) {
+    dealt += 4;
+    tags.push("21 +4");
+  }
   ({ taken, dealt } = modify(p, c, h, dealt, taken));
-  taken = Math.max(0, taken - block);
+  taken = Math.max(0, taken - block - (c.extraBlock ?? 0));
   const before = p.hp;
   if (
     !c.old &&
@@ -222,6 +232,29 @@ export function resolve(p: Player, c: CombatState, attack: boolean, rest = 0) {
     dealt += 4;
   if (has(p, "seven") && a === 17 && (b > 21 || a > b) && dealt && p.hp)
     heal(p, 4);
+  if (
+    !c.old &&
+    p.floor === 2 &&
+    !attack &&
+    h.valid &&
+    c.attack &&
+    b <= 21 &&
+    !loss
+  ) {
+    c.nextBlock = 3;
+    tags.push("Guard +3");
+  }
+  if (
+    !c.old &&
+    p.floor === 3 &&
+    attack &&
+    wins &&
+    h.combo &&
+    c.hand.some((x) => x < 13) &&
+    p.hp
+  ) {
+    tags.push("Heart +" + heal(p, 2));
+  }
   c.hp = Math.max(0, c.hp - dealt);
   drain(p, c, loss, h.valid);
   // Optional recovery is used only by the balance experiment.

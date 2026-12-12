@@ -1,3 +1,5 @@
+import { hallRules, eliteRules } from "../engine/routes";
+import { risks } from "../content/review";
 import { explain } from "../engine/receipt";
 import { fightActions } from "../engine/actions";
 import { soft } from "../engine/blackjack";
@@ -77,7 +79,8 @@ export function page(s: GameState): Page {
         art: -1 - s.floor,
         lines: [
           f.mark + " " + f.name,
-          ...(f.motto.match(/.{1,27}(?:\s|$)/g) ?? []),
+          ...(f.motto.match(/.{1,32}(?:\s|$)/g) ?? []).slice(0, 2),
+          hallRules[s.floor - 1],
           choice("Enter", 0) + "  " + choice("Pause", 1),
         ],
       };
@@ -115,7 +118,9 @@ export function page(s: GameState): Page {
     case "paths":
       return list(
         "Paths",
-        f.name,
+        s.paths[i]?.elite
+          ? eliteRules[s.paths[i].elite!] + " + loot & bonus chips"
+          : f.name,
         ...s.paths.map((r, j) => {
           const level = r.kind === "Combat" ? monsters[r.id].difficulty : 0;
           return choice(
@@ -128,10 +133,9 @@ export function page(s: GameState): Page {
                   ? "Cashier"
                   : r.kind === "Chest"
                     ? "Jackpot"
-                    : r.kind) +
+                    : events[r.id].name) +
               (level
-                ? "   /   " +
-                  (level <= 1.1 ? "Easy" : level <= 1.3 ? "Medium" : "Hard")
+                ? "   /   " + (risks[r.id] + (r.elite ? " " + r.elite : ""))
                 : ""),
             j,
           );
@@ -156,9 +160,14 @@ export function page(s: GameState): Page {
         layout: "encounter",
         stats,
         art: artId(c!),
-        detail: powerRules[power(c!)].join(" ") + " Stands " + c!.stand + ".",
+        detail:
+          (c!.elite ? c!.elite + " " + eliteRules[c!.elite] + ". " : "") +
+          powerRules[power(c!)].join(" ") +
+          " Stands " +
+          c!.stand +
+          ".",
         lines: [
-          monsters[c!.id].name,
+          monsters[c!.id].name + (c!.elite ? " *" : ""),
           s.screen === "ambush"
             ? s.message.join(". ")
             : c!.id === f.chief

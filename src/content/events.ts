@@ -5,12 +5,14 @@ export interface Outcome {
   item?: Item;
   fight?: boolean;
   bonus?: boolean;
+  random?: boolean;
+  gauntlet?: boolean;
 }
 export interface Option {
   label: string;
   cost?: number;
   blood?: number;
-  trade?: "sell" | "exchange";
+  trade?: "sell" | "exchange" | "altar";
   outcomes: Outcome[];
 }
 export interface Story {
@@ -44,11 +46,10 @@ export const events: Story[] = [
     "A shark dips his pen in your wrist. His offer pays 40 chips.",
     pick("Sign -15 HP", [{ gold: 40 }], 0, 15),
   ),
-  story(
-    "The Pawn Shop",
-    "A ghost weighs your tricks. Sell one for half its price.",
-    { ...pick("Sell an item", [{}]), trade: "sell" },
-  ),
+  story("The Pawn Shop", "Sell at half price or buy a mystery trick.", {
+    ...pick("Sell an item", [{}]),
+    trade: "sell",
+  }),
   story(
     "The Rigged Wheel",
     "A whisper names a number. 50% chance of 35 chips, else zero.",
@@ -136,4 +137,30 @@ export const events: Story[] = [
     "The House offers one last Second Chance.",
     pick("Pay 45 C", [{ item: "feather" }], 45),
   ),
+
+  story(
+    "The Apprentice",
+    "A novice palms a random trick for 15 C.",
+    pick("Pay 15 C", [{ random: true }], 15),
+  ),
+  story(
+    "The Iron Bargain",
+    "Trade 12 HP for Insurance and 20 chips.",
+    pick("Give 12 HP", [{ gold: 20, item: "shield" }], 0, 12),
+  ),
+  story("The Red Altar", "Offer a chosen relic for two random items.", {
+    ...pick("Give relic", [{}]),
+    trade: "altar",
+  }),
+  story(
+    "The Gauntlet",
+    "Beat two rivals for a free relic exchange.",
+    pick("Fight twice", [{ fight: true, gauntlet: true }]),
+  ),
+  story(
+    "The Devil's Receipt",
+    "Pay 100 chips. Recover up to 20 HP.",
+    pick("Pay 100 C", [{ hp: 20 }], 100),
+  ),
 ];
+events[2].choices.splice(1, 0, pick("Mystery 15 C", [{ random: true }], 15));

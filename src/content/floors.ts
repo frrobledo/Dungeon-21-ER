@@ -12,7 +12,7 @@ export const floors = [
     rate: 1,
     enemies: [0, 1, 2, 3],
     chief: 4,
-    stories: [0, 1, 2, 3],
+    stories: [0, 1, 2, 3, 20],
   },
   {
     name: "The Iron Club",
@@ -26,7 +26,7 @@ export const floors = [
     rate: 1.25,
     enemies: [5, 6, 7, 8],
     chief: 9,
-    stories: [4, 5, 6, 7],
+    stories: [4, 5, 6, 7, 21],
   },
   {
     name: "The Crimson Lounge",
@@ -40,7 +40,7 @@ export const floors = [
     rate: 1.5,
     enemies: [10, 11, 12, 13],
     chief: 14,
-    stories: [8, 9, 10, 11],
+    stories: [8, 9, 10, 11, 22],
   },
   {
     name: "The Midnight Table",
@@ -54,7 +54,7 @@ export const floors = [
     rate: 1.75,
     enemies: [15, 16, 17, 18],
     chief: 19,
-    stories: [12, 13, 14, 15],
+    stories: [12, 13, 14, 15, 23],
   },
   {
     name: "The Black Vault",
@@ -68,6 +68,6 @@ export const floors = [
     rate: 2,
     enemies: [20, 21, 22, 23],
     chief: 24,
-    stories: [16, 17, 18, 19],
+    stories: [16, 17, 18, 19, 24],
   },
 ];

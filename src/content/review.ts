@@ -1,0 +1,38 @@
+/** Internal playtest notes keyed by stable power. Not used to weight encounters. */
+export const review = {
+  widow: "Rework",
+  surgeon: "Rework",
+  leech: "Rework",
+  dice: "Review",
+  guard: "Review",
+  brass: "Review",
+  knight: "Review",
+} as const;
+/** Per-floor relative risk by stable ID, calibrated separately from payment coefficients. */
+export const risks = [
+  "Easy",
+  "Medium",
+  "Hard",
+  "Easy",
+  "",
+  "Medium",
+  "Hard",
+  "Medium",
+  "Hard",
+  "",
+  "Medium",
+  "Easy",
+  "Hard",
+  "Easy",
+  "",
+  "Medium",
+  "Medium",
+  "Hard",
+  "Hard",
+  "",
+  "Easy",
+  "Medium",
+  "Hard",
+  "Hard",
+  "",
+];

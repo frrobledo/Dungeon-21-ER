@@ -1,3 +1,4 @@
+import { enqueue } from "./chains";
 import { has, offer, relics } from "./relics";
 import { floors } from "../content/floors";
 import { catalog, items, type Item } from "../content/items";
@@ -8,6 +9,7 @@ import { roll } from "./random";
 import { show, type GameState } from "./state";
 /** Offer a pickup and stop for replacement if the bag is full. */
 export function reward(s: GameState, item: Item) {
+  s.found = item;
   s.message.push("Found " + items[item].name);
   if (s.bag.length === capacity) {
     s.loot = item;
@@ -62,7 +64,8 @@ export function buy(s: GameState, i: number) {
 export function allowed(s: GameState, o: Option) {
   return (
     (o.trade !== "sell" || !!s.bag.length) &&
-    (o.trade !== "exchange" || !!s.relics.length) &&
+    (!["exchange", "altar"].includes(o.trade ?? "") ||
+      (!!s.relics.length && s.contract !== "Purist")) &&
     s.gold >= (o.cost ?? 0) &&
     s.hp > (o.blood ?? 0)
   );
@@ -71,7 +74,10 @@ export function allowed(s: GameState, o: Option) {
 export function choose(s: GameState, o: Option) {
   if (!allowed(s, o)) return;
   if (o.trade) {
-    show(s, o.trade);
+    if (o.trade === "altar") {
+      s.exchangeKind = "altar";
+      show(s, "exchange");
+    } else show(s, o.trade);
     return;
   }
   const cost = o.cost ?? 0,
@@ -81,6 +87,7 @@ export function choose(s: GameState, o: Option) {
   s.hp -= blood;
   const out = o.outcomes[roll(s, o.outcomes.length)];
   if (out.fight) {
+    if (out.gauntlet) s.gauntlet = 2;
     s.bonusLoot = out.bonus;
     s.message = [o.label, "The House calls your bluff."];
     const pool = floors[s.floor - 1].enemies;
@@ -89,7 +96,19 @@ export function choose(s: GameState, o: Option) {
     return;
   }
   show(s, "result");
-  s.message = [o.label];
+  s.message = [
+    o.label,
+    o.label === "Walk away"
+      ? "You slip into the shadows."
+      : out.gold
+        ? "Chips ring on the felt."
+        : out.hp
+          ? "The blood price is paid."
+          : out.item || out.random
+            ? "A trick changes hands."
+            : "The table falls silent.",
+  ];
+  if (out.random) reward(s, catalog[roll(s, catalog.length)]);
   if (out.gold) earn(s, out.gold);
   if (cost || out.gold) s.message.push("Chips " + ((out.gold ?? 0) - cost));
   if (out.hp) {
@@ -117,7 +136,14 @@ export function choose(s: GameState, o: Option) {
 export function trade(s: GameState, i: number) {
   const sell = s.screen === "sell";
   if (i === (sell ? s.bag : s.relics).length) {
-    show(s, "event");
+    if (s.exchangeKind === "free") {
+      delete s.exchangeKind;
+      s.message = ["Kept your relics"];
+      show(s, "result");
+    } else {
+      delete s.exchangeKind;
+      show(s, "event");
+    }
     return;
   }
   if (sell) {
@@ -126,11 +152,25 @@ export function trade(s: GameState, i: number) {
     earn(s, n);
     s.message = [items[k].name, "Sold for " + n + " C"];
   } else {
-    if (s.hp <= 10) return;
+    if (s.exchangeKind === "altar") {
+      s.relics.splice(i, 1);
+      delete s.exchangeKind;
+      s.message = ["The altar accepts."];
+      enqueue(s);
+      enqueue(s);
+      show(s, "result");
+      return;
+    }
+    const free = s.exchangeKind === "free";
+    delete s.exchangeKind;
+    if (!free && s.hp <= 10) return;
     const next = offer(s, 1)[0];
-    s.hp -= 10;
+    if (!free) s.hp -= 10;
     s.relics[i] = next;
-    s.message = ["Soul exchanged -10 HP", relics[next][0]];
+    s.message = [
+      free ? "Free exchange" : "Soul exchanged -10 HP",
+      relics[next][0],
+    ];
   }
   show(s, "result");
 }

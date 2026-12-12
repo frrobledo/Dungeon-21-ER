@@ -22,8 +22,8 @@ test.each([
   [5, 10, 10],
   [6, 14, 10],
   [7, 12, 10],
-  [8, 20, 18],
-  [11, 20, 16],
+  [8, 18, 18],
+  [11, 20, 10],
   [12, 20, 16],
   [15, 20, 15],
   [18, 20, 20],
@@ -46,7 +46,14 @@ test("advertised die, extra draws, bust counter, joker and blood loss", () => {
     const { s, c } = table(id);
     c.hand.push(id === 17 ? 8 : 1);
     expect(modify(s, c, hand(c), 0, 10).taken).toBe(
-      10 + (id === 2 ? c.value : id === 16 ? 2 : 10),
+      10 +
+        (id === 2
+          ? c.hand.some((x) => (x % 13) + 1 === c.value)
+            ? 0
+            : c.value
+          : id === 16
+            ? 2
+            : 10),
     );
   }
   const { s, c } = table(20);

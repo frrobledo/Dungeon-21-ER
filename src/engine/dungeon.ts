@@ -10,22 +10,9 @@ import { hand } from "./poker";
 import { payout } from "./wager";
 import { heal, maxHP } from "./inventory";
 import { statistics, show, type GameState, type DungeonNode } from "./state";
-/** Sample each path separately, allowing duplicate kinds and enemies. */
-export function routes(s: GameState): DungeonNode[] {
-  const {
-    cut: [combat, event, chest],
-    enemies,
-    stories,
-  } = floors[s.floor - 1];
-  const pool = stories.filter((id) => !s.visited.includes(id));
-  return Array.from({ length: 3 }, () => {
-    const n = roll(s, 100);
-    if (n < combat)
-      return { kind: "Combat", id: enemies[roll(s, enemies.length)] };
-    if (n < event) return { kind: "Event", id: pool[roll(s, pool.length)] };
-    return { kind: n < chest ? "Chest" : "Shop", id: 0 };
-  });
-}
+import { routes, regularBoost } from "./routes";
+export { routes };
+import { enqueue } from "./chains";
 /** Create a clean first floor and its persisted initial choice set. */
 export function start(seed: number): GameState {
   const s: GameState = {
@@ -68,7 +55,11 @@ export function focusHand(s: GameState) {
   show(s, "fight", bust || h.total >= (soft(c.hand) ? 18 : 17) ? 1 : 0);
 }
 /** Prepare the opening hand and show the rival's power before the first action. */
-export function encounter(s: GameState, id: number) {
+export function encounter(
+  s: GameState,
+  id: number,
+  elite?: DungeonNode["elite"],
+) {
   const f = floors[s.floor - 1];
   s.combat = deal(
     s,
@@ -76,11 +67,16 @@ export function encounter(s: GameState, id: number) {
     id === f.chief
       ? f.boss
       : f.min +
+          (s.floor > 1 ? regularBoost : 0) +
           Math.floor(
             Math.pow(roll(s, 10000) / 10000, 1 / s.floor) * (f.max - f.min + 1),
           ),
   );
-  prepare(s, s.combat);
+  const c = s.combat;
+  c.elite = elite;
+  c.plating = elite === "Armored" ? 8 : 0;
+  if (elite === "Wealthy") c.hp = c.max += 10;
+  prepare(s, c);
   if (has(s, "deck")) s.combat.peek = rank(s.combat.deck.at(-1)!);
   show(s, "encounter");
 }
@@ -88,7 +84,12 @@ export function encounter(s: GameState, id: number) {
 export function nextRound(s: GameState) {
   const c = s.combat!;
   s.combat = deal(s, c.id, c.hp, c.max, c.defenses, c.legacy);
-  s.combat.old = c.old;
+  Object.assign(s.combat, {
+    elite: c.elite,
+    plating: c.plating,
+    extraBlock: c.nextBlock,
+    old: c.old,
+  });
   s.combat.rescued = c.rescued;
   s.combat.bet = c.bet;
   s.combat.legacy = c.legacy;
@@ -99,6 +100,7 @@ export function nextRound(s: GameState) {
 export function advance(s: GameState) {
   const boss = s.combat?.id === floors[s.floor - 1].chief;
   delete s.combat;
+  delete s.found;
   s.stock = [];
   s.message = [];
   if (boss) {
@@ -130,6 +132,10 @@ export function finish(s: GameState, attack: boolean, rest = 0) {
   s.stats.naturals += Number(h.combo === "Blackjack");
   s.stats.combos += Number(!!h.combo);
   s.stats.ripostes += Number(!attack && result.base > 0);
+  if (!c.old && s.floor === 1 && h.combo === "Blackjack") {
+    earn(s, 5);
+    result.tags.push("Natural +5C");
+  }
   if (c.bet === "open") {
     const win = payout(hand(c).total, c.final!, c.phase === 1);
     earn(s, win);
@@ -152,6 +158,10 @@ export function finish(s: GameState, attack: boolean, rest = 0) {
     : Math.round(10 * monsters[c.id].difficulty * floors[s.floor - 1].rate);
   const legal = hand(c).valid;
   if (has(s, "diamond") && legal) gold += 3 * suit(c, 1);
+  if (c.elite) {
+    gold = Math.round(gold * (c.elite === "Wealthy" ? 2 : 1.5));
+    enqueue(s);
+  }
   if (!boss && has(s, "shoe")) gold += 10;
   if ((boss && s.floor < floors.length) || (!boss && !s.normalWin))
     s.offers = offer(s);

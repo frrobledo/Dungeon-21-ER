@@ -1,3 +1,4 @@
+import { score } from "./blackjack";
 import { monsters } from "../content/monsters";
 import type { CombatState } from "./combat";
 import type { Player } from "./inventory";
@@ -35,6 +36,7 @@ export function prepare(s: Stream, c: CombatState, old?: CombatState) {
     case "brass":
     case "jack":
       c.attack = c.turn % 2 === 0;
+      if (!c.old && power(c) === "brass" && !c.attack) c.armor += 2;
       break;
     case "queen":
       if (low) c.hp = Math.max(1, c.hp - 3);
@@ -63,15 +65,21 @@ export function prepare(s: Stream, c: CombatState, old?: CombatState) {
 }
 /** Compute the advertised bonus from current health, chips and visible cards. */
 function extra(p: Player, c: CombatState) {
+  if (c.sand) return 0;
   switch (power(c)) {
     case "dice":
-      return c.value;
+      return !c.old && c.hand.some((x) => (x % 13) + 1 === c.value)
+        ? 0
+        : c.value;
     case "brass":
       return c.attack ? 8 : 0;
     case "jack":
       return c.attack ? c.armor + (c.hp * 2 < c.max ? 5 : 0) : 0;
     case "widow":
-      return p.hp < 60 ? 6 : 0;
+      return p.hp < 60 &&
+        (c.old || !(score(c.hand) <= 21 && c.hand.some((x) => x < 13)))
+        ? 6
+        : 0;
     case "blood":
       return c.attack && c.hp > 3 ? 6 : 0;
     case "queen":
@@ -101,15 +109,15 @@ export function warning(p: Player, c: CombatState): string {
     case "twins":
       return "No combo -5";
     case "dice":
-      return "Die " + plus;
+      return "Die " + c.value + " " + plus;
     case "leech":
-      return "Item heals 3";
+      return c.armor ? "Armor " + c.armor : "Item heals 3";
     case "king":
       return "Tax " + c.armor + " (-" + c.armor * 3 + ")";
     case "guard":
       return "Armor " + c.armor;
     case "turtle":
-      return "2 cards -6";
+      return "Your two -6";
     case "counter":
       return c.previous ? "Atk again -8" : "Repeat -8";
     case "brass":
@@ -119,17 +127,17 @@ export function warning(p: Player, c: CombatState): string {
     case "eater":
       return "Drain 5";
     case "widow":
-      return "<60 HP +6";
+      return "Mark " + plus;
     case "blood":
       return extra(p, c) ? "Pay 3 for +6" : "No sacrifice";
     case "surgeon":
-      return "Heal x0.5";
+      return !c.old && c.hand.length >= 3 ? "Full drinks" : "Heal x0.5";
     case "queen":
       return "H stops drain " + plus;
     case "blades":
-      return "2 cards +5";
+      return "Your two +5";
     case "shark":
-      return "Hit +2 (" + plus + ")";
+      return "Your draws " + plus;
     case "executioner":
       return "Bust +10";
     case "knight":
@@ -180,7 +188,18 @@ export function modify(
         c.armor = Math.max(0, c.armor - (h.combo ? 2 : 1));
       }
       break;
+    case "leech":
+    case "brass":
+      if (!c.old) {
+        if (kind === "brass" && c.playerAttack && h.combo && dealt) c.armor = 0;
+        const loss = Math.min(c.armor, dealt);
+        c.armor -= loss;
+        dealt -= loss;
+      }
+      break;
     case "guard": {
+      if (!c.old && c.playerAttack && c.hand.some((x) => x >= 26 && x < 39))
+        c.armor = Math.max(0, c.armor - 5);
       const n = Math.min(c.armor, dealt);
       c.armor -= n;
       dealt -= n;
@@ -202,7 +221,7 @@ export function modify(
       if (extra(p, c)) c.hp -= 3;
       break;
     case "knight":
-      if (c.final === 21) taken *= 2;
+      if (c.final === 21 && (c.old || !h.combo)) taken *= 2;
       break;
     case "ace":
       if (c.value === 1) c.cancelled = !!h.combo;
@@ -231,6 +250,15 @@ export function modify(
       }
       if (c.phase === 3 && dealt && h.combo) dealt += 8;
   }
+  if (taken > 0 && !c.sand)
+    taken +=
+      Math.min(10, Math.max(0, (p.cycle ?? 0) - 1)) +
+      (c.elite === "Enraged" && c.hp * 2 < c.max ? 4 : 0);
+  if (c.plating && dealt > 0) {
+    const n = Math.min(dealt, c.plating);
+    dealt -= n;
+    c.plating -= n;
+  }
   return { taken: Math.max(0, taken), dealt: Math.max(0, dealt) };
 }
 /** Apply theft and healing from actual damage, without resurrecting a defeated rival. */
@@ -242,6 +270,7 @@ export function drain(p: Player, c: CombatState, loss: number, valid: boolean) {
     c.stolen += n;
   }
   if (!c.hp) return;
+  if (c.elite === "Vampiric") c.hp = Math.min(c.max, c.hp + 3);
   if (power(c) === "eater") c.hp = Math.min(c.max, c.hp + 5);
   if (power(c) === "queen" && !(valid && c.hand.some((x) => x < 13)))
     c.hp = Math.min(c.max, c.hp + Math.floor(loss / 2));

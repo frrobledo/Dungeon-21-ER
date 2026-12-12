@@ -1,3 +1,4 @@
+import { pending } from "./chains";
 import { rescue } from "./relics";
 import { floors } from "../content/floors";
 import { catalog } from "../content/items";
@@ -19,7 +20,7 @@ function enter(s: GameState, index: number) {
   s.paths = [];
   switch (path.kind) {
     case "Combat":
-      encounter(s, path.id);
+      encounter(s, path.id, path.elite);
       break;
     case "Chest":
       chest(s);
@@ -30,7 +31,13 @@ function enter(s: GameState, index: number) {
     case "Event":
       s.event = path.id;
       s.visited.push(path.id);
-      if (s.visited.length >= floors[s.floor - 1].stories.length)
+      if (
+        floors[s.floor - 1].stories.every(
+          (id) =>
+            s.visited.includes(id) ||
+            (s.contract === "Purist" && [9, 22, 23].includes(id)),
+        )
+      )
         s.visited = [];
       show(s, "event");
   }
@@ -91,6 +98,7 @@ export function act(s: GameState, action: GameAction, rest = 0) {
         reward(s, catalog[roll(s, catalog.length)]);
         return;
       }
+      if (pending(s)) return;
       if (s.offers.length) {
         show(s, "reward");
         return;

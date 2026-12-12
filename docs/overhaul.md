@@ -21,3 +21,11 @@ After Attack, Defend or a bust, src/main.ts schedules one `controller.tick()` 35
 ## Clashes
 
 In src/engine/combat.ts, `duel(a,b,attack,enemyAttack)` rounds winning attacks at 1.25, losers at 0.5 and opposing higher defenses at 0.25. Last Stand applies after mitigation and before Second Chance on strictly winning lethal attacks only. Old encounters keep their original multipliers. Test with `npm test -- combat dungeon powers`.
+
+## The five halls
+
+src/engine/routes.ts consumes weighted categories without repeating identities. `routes(s)` also advertises one potential elite from hall II onward. Armored absorbs eight, Wealthy gains ten HP and double chips, Vampiric heals three on injury and Enraged adds four below half. Each pays a queued item. src/engine/chains.ts resumes pending payouts and the two-table Gauntlet before advancing. Each hall gains a fifth story and one rule shown at entry.
+
+The internal review in src/content/review.ts flags Widow, Surgeon and Leech for rework, plus Dice, Guard, Brass and Knight for review. Keep IDs stable. Future one-for-one candidates only include Magician (switch), Accountant (draw fee), Doppelgänger (copy combo), Undertaker (bust growth), Smuggler (speed reward), Silent Dealer (two open cards), Usurer (loan), Locksmith (21 breaks armor), Suspicious Dealer (item reaction) and Clockmaker (time pressure).
+
+Run `npm test -- powers relics dungeon economy` for routes, events, public counters and chained loot.
