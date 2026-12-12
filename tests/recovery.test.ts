@@ -69,7 +69,7 @@ test.each(floors.map((f) => f.chief))(
         snapshot = structuredClone(a.run);
       await a.input("Double");
       expect(a.view().lines[0]).toBe("PAUSED");
-      expect(a.view().art).toBe(id);
+      expect(a.view().art).toBe(before.art);
       expect(rows(a.view()).map(({ content, ...r }) => r)).toEqual(
         rows(before).map(({ content, ...r }) => r),
       );
@@ -79,7 +79,8 @@ test.each(floors.map((f) => f.chief))(
       await a.input("Tap");
       expect(a.run).toEqual(snapshot);
       await a.input("Down");
-      expect(a.run!.cursor).not.toBe(snapshot!.cursor);
+      if (screen === "reveal") expect(a.run).toEqual(snapshot);
+      else expect(a.run!.cursor).not.toBe(snapshot!.cursor);
       await a.input("Up");
     }
   },

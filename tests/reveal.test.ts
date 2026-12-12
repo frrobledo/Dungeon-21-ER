@@ -18,7 +18,7 @@ test("a bust shows the last card, then J + 8 counters for 18 even on defense", (
   const tap = { type: "select", index: 0 } as const;
   act(s, tap);
   act(s, tap);
-  expect(page(s).lines.join(" ")).toContain("BUST  +K");
+  expect(page(s).lines.join(" ")).toContain("BUST drew K");
   expect(s.hp).toBe(120);
   const restored = structuredClone(s);
   act(restored, tap);

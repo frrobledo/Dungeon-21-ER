@@ -119,7 +119,6 @@ export function act(s: GameState, action: GameAction, rest = 0) {
     hit(c);
   } else {
     c.playerAttack = i === 1;
-    drawEnemy(c);
     show(s, "reveal");
     return;
   }

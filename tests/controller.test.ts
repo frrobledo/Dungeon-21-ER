@@ -92,6 +92,10 @@ test("play an expedition with gestures only, reopening at every decision", async
   await a.input("Tap");
   for (let n = 0; n < 1000; n++) {
     const s = a.run!;
+    if (a.revealing) {
+      await a.tick();
+      continue;
+    }
     if (s.screen === "end") {
       const b = build();
       await b.load();
@@ -148,6 +152,10 @@ test("replay a five-hall victory with only ring inputs", async () => {
     chiefs = 0;
   for (let step = 0; controller.run!.screen !== "end" && step < 3000; step++) {
     const s = controller.run!;
+    if (controller.revealing) {
+      await controller.tick();
+      continue;
+    }
     if (s.screen === "paths") choices++;
     if (
       s.screen === "fight" &&
@@ -168,7 +176,7 @@ test("replay a five-hall victory with only ring inputs", async () => {
     const i = decide(s, "Adaptive");
     for (let j = 0; controller.run!.cursor !== i && j < 9; j++)
       await controller.input("Down");
-    expect(controller.view().lines.join(" ")).toContain(">");
+    expect(controller.view().lines.join(" ")).toMatch(/>|\[/);
     await controller.input("Tap");
   }
   expect([choices, chiefs, controller.run!.relics.length]).toEqual([30, 5, 5]);

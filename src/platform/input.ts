@@ -39,8 +39,20 @@ export class Controller {
     await this.journal.save(next);
     this.run = next;
   }
+  /** True while an automatic dealer step is due, excluding every overlay. */
+  get revealing() {
+    return this.mode === "play" && this.run?.screen === "reveal";
+  }
+  /** Persist one automatic reveal or settlement. Ignore stale callbacks after pause. */
+  async tick() {
+    if (!this.revealing) return;
+    const next = structuredClone(this.run!);
+    act(next, { type: "select", index: 0 });
+    await this.commit(next);
+  }
   /** Process one gesture. The caller serializes input and display operations. */
   async input(g: Gesture) {
+    if (this.revealing && g !== "Double") return;
     const s = this.run,
       delta = g === "Up" ? -1 : g === "Down" ? 1 : 0;
     if (this.mode === "play" && s) {

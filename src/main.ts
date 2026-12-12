@@ -47,22 +47,37 @@ async function boot() {
     await display?.render(page, force);
     status.value = preview ? "Browser preview" : "Even Hub connected";
   }
+  let timer: ReturnType<typeof setTimeout> | undefined,
+    frame = 0,
+    rendering = false;
   /** Discard stale gestures on suspension. Recover before accepting more input. */
-  function send(g?: Gesture) {
+  function send(g?: Gesture, automatic = false) {
+    if (g && g !== "Double" && !failed && (rendering || controller.revealing))
+      return;
+    const seen = frame;
     const accepted = gate.accept(g);
     if (!accepted) return;
     const { stamp, gesture } = accepted;
     queue = queue
       .then(async () => {
         if (stamp !== gate.generation) return;
-        if (failed || !gesture) await controller.load();
+        if (gesture && gesture !== "Double" && seen !== frame) return;
+        clearTimeout(timer);
+        rendering = true;
+        if (automatic) await controller.tick();
+        else if (failed || !gesture) await controller.load();
         else await controller.input(gesture);
         if (gate.generation === stamp)
           await draw(controller.view(), failed || !gesture);
+        rendering = false;
+        frame++;
         failed = false;
+        if (stamp === gate.generation && controller.revealing)
+          timer = setTimeout(() => send(undefined, true), 350);
       })
       .catch(async (error) => {
         if (stamp !== gate.generation) return;
+        rendering = false;
         gate.generation++;
         failed = true;
         const page = {
@@ -79,6 +94,8 @@ async function boot() {
   }
   if (bridge)
     listen(bridge, send, (on) => {
+      clearTimeout(timer);
+      rendering = false;
       if (gate.lifecycle(on)) send();
     });
   document.querySelectorAll<HTMLButtonElement>("button").forEach(

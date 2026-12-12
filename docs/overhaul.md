@@ -13,3 +13,7 @@ The v3 journal still reads both historical checksums. Migration initializes part
 ## Reading a hand
 
 The compact combat panel in src/ui/screens.ts uses a 180×72 portrait with seven text rows including stats. A soft ace can lose ten points on drawing. `focusHand(s)` prefers Attack at hard 17 or soft 18 and on a public bust preview. Brackets select actions and minus signs mark unavailable ones. Check all rivals with `npm test -- casino`.
+
+## Automatic reveal and receipts
+
+After Attack, Defend or a bust, src/main.ts schedules one `controller.tick()` 350 ms after the previous display update. Each step is saved before rendering. Pause and suspension cancel the timer. src/engine/receipt.ts formats applied bonuses, HP changes and exceptional tags. Test with `npm test -- reveal recovery controller`.

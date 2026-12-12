@@ -1,3 +1,4 @@
+import { explain } from "../engine/receipt";
 import { fightActions } from "../engine/actions";
 import { soft } from "../engine/blackjack";
 import { capacity } from "../engine/inventory";
@@ -192,7 +193,7 @@ export function page(s: GameState): Page {
         art: artId(m),
         lines: [
           a > 21
-            ? "BUST  +" + rank(m.hand.at(-1)!)
+            ? "BUST drew " + rank(m.hand.at(-1)!)
             : m.playerAttack
               ? "You attack"
               : "You defend",
@@ -200,9 +201,7 @@ export function page(s: GameState): Page {
           action + "   " + m.foe.map(rank).join(" ") + " = " + b,
           (m.foe.length > 1 ? "Drew " + rank(m.foe.at(-1)!) + "   /   " : "") +
             status,
-          choice(draw ? "Draw card" : "Resolve", 0) +
-            "    " +
-            choice("Pause", 1),
+          draw ? "Drawing..." : "Settling...",
         ],
       };
     }
@@ -307,16 +306,20 @@ export function page(s: GameState): Page {
       };
     }
     case "round":
-      return {
-        stats,
-        art: artId(c!),
-        lines: [
-          header + (c!.stolen ? " Lost " + c!.stolen + "C" : ""),
-          ...s.message,
-          choice("Next round", 0),
+    case "result": {
+      const receipt = c?.receipt;
+      const details =
+        receipt && s.message[0]?.includes(" vs ")
+          ? [s.message[0], ...explain(receipt), ...s.message.slice(2)]
+          : s.message;
+      return list(
+        s.screen === "round" ? "Round" : "Result",
+        ...details.slice(0, 5),
+        choice(s.screen === "round" ? "Next round" : "Continue", 0) +
+          "   " +
           choice("Pause", 1),
-        ],
-      };
+      );
+    }
     case "end":
       if (s.won)
         return {

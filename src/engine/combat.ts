@@ -8,6 +8,7 @@ import type { Stream } from "./random";
 import type { Item } from "../content/items";
 export interface CombatState {
   id: number;
+  receipt?: import("./receipt").Receipt;
   old?: boolean;
   elite?: import("./state").Elite;
   plating?: number;
@@ -185,6 +186,9 @@ export function resolve(p: Player, c: CombatState, attack: boolean, rest = 0) {
   if ((c.forged || c.used === "smoke") && b <= 21) b = Math.max(0, b - 5);
   c.final = b;
   let { taken, dealt } = duel(a, b, attack, c.attack, c.phase === 1);
+  const base = dealt,
+    incoming = taken,
+    tags: string[] = [];
   c.playerAttack = attack && h.valid;
   const { bonus, block } = effects(p, c, h);
   if (dealt) dealt += bonus;
@@ -192,6 +196,7 @@ export function resolve(p: Player, c: CombatState, attack: boolean, rest = 0) {
   taken = Math.max(0, taken - block);
   const before = p.hp;
   const loss = Math.min(before, Math.max(0, taken - (p.shield ? 10 : 0)));
+  if (p.shield && taken) tags.push("Insurance");
   const revived = harm(p, taken);
   if (has(p, "mirror") && !attack && h.valid && c.attack && b <= 21 && !loss)
     dealt += 4;
@@ -214,6 +219,31 @@ export function resolve(p: Player, c: CombatState, attack: boolean, rest = 0) {
     b;
   const delta = before - p.hp,
     foeLoss = enemy - c.hp;
+  if (revived) tags.unshift("Second Chance");
+  c.receipt = {
+    before,
+    after: p.hp,
+    taken: loss,
+    dealt: foeLoss,
+    base,
+    incoming,
+    bonus: base ? bonus : 0,
+    block,
+    modifier: dealt - base - (base ? bonus : 0),
+    combo: h.combo,
+    tags,
+    reason: !h.valid
+      ? "Bust"
+      : !attack && !c.attack
+        ? "Stalemate"
+        : !attack && base
+          ? "Riposte"
+          : !dealt
+            ? base || !attack
+              ? "Blocked"
+              : "Miss"
+            : "Attack",
+  };
   return [
     title,
     (revived
