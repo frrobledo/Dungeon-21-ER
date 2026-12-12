@@ -37,3 +37,7 @@ src/engine/services.ts limits the pre-chief Pit Stop to one service on IV and V.
 ## Suit builds
 
 src/engine/relics.ts maps all 26 passives to four suits. `offer(s)` prefers a second matching relic after a three-suit opening draft. Two Hearts heal on naturals, Clubs reward full defense, Spades finish low-health foes and Diamonds protect wager winners. Active counts follow the current inventory, including exchanges. Inspect each preview with `npm test -- relics casino`. The masks in src/assets/relics/sprites.ts are original monochrome grids.
+
+## Run setup and results
+
+Select New Run, mode and one optional contract. src/engine/modes.ts contains the UTC daily seed, fork counts, Endless reset and score calculation. Daily confirms before overwriting the journal. Only one attempt date travels into the next run. Quick uses I, III and V with an opening draft. Standard and Quick winners can select Endless in the summary, then retire after a chief. Swipe through the run-only records in src/ui/summary.ts. `npm test -- modes controller` checks setup and transitions.

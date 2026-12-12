@@ -53,7 +53,7 @@ export function prepare(s: Stream, c: CombatState, old?: CombatState) {
       c.value = (c.turn - 1) % 4;
       break;
     case "house":
-      c.phase = c.hp > 80 ? 1 : c.hp > 40 ? 2 : 3;
+      c.phase = c.hp * 3 > c.max * 2 ? 1 : c.hp * 3 > c.max ? 2 : 3;
       c.double = c.phase === 2 && old?.phase === 2 && !old.double;
       if (c.phase === 1) c.stand = 17;
       if (c.phase === 3) {

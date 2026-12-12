@@ -30,6 +30,8 @@ test("tap, pause, home and resume survive a fresh controller", async () => {
     a = build();
   await a.load();
   await a.input("Tap");
+  await a.input("Tap");
+  await a.input("Tap");
   const first = a.view();
   await a.input("Up");
   await a.input("Tap");
@@ -50,6 +52,8 @@ test("tap, pause, home and resume survive a fresh controller", async () => {
 test("new run requires confirmation when there is a save", async () => {
   const build = phone(),
     a = build();
+  await a.input("Tap");
+  await a.input("Tap");
   await a.input("Tap");
   const b = build();
   await b.load();
@@ -89,6 +93,8 @@ test("all display rows fit the G2 canvas, including full inventory and shops", (
 test("play an expedition with gestures only, reopening at every decision", async () => {
   const build = phone(),
     a = build();
+  await a.input("Tap");
+  await a.input("Tap");
   await a.input("Tap");
   for (let n = 0; n < 1000; n++) {
     const s = a.run!;
@@ -148,6 +154,8 @@ test("replay a five-hall victory with only ring inputs", async () => {
     () => seed,
     async () => {},
   );
+  await controller.input("Tap");
+  await controller.input("Tap");
   await controller.input("Tap");
   let choices = 0,
     chiefs = 0;

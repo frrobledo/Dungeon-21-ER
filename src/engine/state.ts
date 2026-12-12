@@ -69,6 +69,7 @@ export interface GameState extends Player, Stream {
   exchangeKind?: "altar" | "free" | "endless";
   retired?: boolean;
   opening?: boolean;
+  candidate?: Relic;
   found?: Item;
   relics: Relic[];
   offers: Relic[];

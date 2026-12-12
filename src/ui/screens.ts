@@ -1,3 +1,6 @@
+import { summary } from "./summary";
+import { steps } from "../engine/modes";
+import { contracts } from "../engine/state";
 import { actions, services, bets } from "../engine/actions";
 import { betReason, terms } from "../engine/wager";
 import { prices, pitReason, descriptions } from "../engine/services";
@@ -39,10 +42,25 @@ export interface Page {
   detail?: string;
   layout?: "encounter" | "combat";
 }
-export type Overlay = "home" | "pause" | "confirm" | "help" | "guide" | "play";
+export type Overlay =
+  | "mode"
+  | "contract"
+  | "daily"
+  | "home"
+  | "pause"
+  | "confirm"
+  | "help"
+  | "guide"
+  | "play";
 /** Return menu commands for the current overlay, hiding unavailable saves. */
 export function menu(mode: Overlay, s?: GameState) {
   switch (mode) {
+    case "mode":
+      return ["Standard", "Quick", "Daily", "Back"];
+    case "contract":
+      return [...contracts];
+    case "daily":
+      return ["Cancel", "Start Daily"];
     case "home":
       return [
         ...(s && s.screen !== "end" ? ["Continue"] : []),
@@ -78,7 +96,7 @@ export function page(s: GameState): Page {
     c = s.combat,
     i = s.cursor;
   const header =
-    f.mark + " " + (s.step > f.steps ? "BOSS" : s.step + "/" + f.steps);
+    f.mark + " " + (s.step > steps(s) ? "BOSS" : s.step + "/" + steps(s));
   const stats = "HP " + s.hp + "  C " + s.gold;
   const list = (name: string, ...rows: string[]): Page => ({
     stats,
@@ -435,24 +453,12 @@ export function page(s: GameState): Page {
       );
     }
     case "end":
-      if (s.won)
-        return {
-          art: 27,
-          lines: [
-            "YOU BROKE THE HOUSE",
-            "The vault falls. Your soul is free.",
-            s.kills + " foes / " + s.rounds + " rounds",
-            s.earned + " C earned",
-            "> Main menu",
-          ],
-        };
+      return summary(s)[0];
+    case "retire":
       return list(
-        "THE HOUSE WINS",
-        s.message[0],
-        s.message[1] ?? "",
-        s.kills + " foes   /   " + s.rounds + " rounds",
-        s.earned + " C earned   " + s.spent + " C spent",
-        "> Main menu",
+        "Endless " + s.cycle,
+        choice("Continue", 0),
+        choice("Retire", 1),
       );
     default:
       return list(
@@ -503,6 +509,43 @@ export function overlay(mode: Overlay, index: number, s?: GameState): Page {
       ],
     };
   }
+  if (mode === "mode")
+    return {
+      lines: [
+        "CHOOSE YOUR RUN",
+        ...actions,
+        [
+          "Five halls. Thirty forks.",
+          "Three halls. Nine forks.",
+          "One attempt per UTC day.",
+          "Return home.",
+        ][index],
+      ],
+    };
+  if (mode === "contract")
+    return {
+      lines: [
+        "CONTRACT",
+        ...actions.slice(Math.max(0, index - 4), Math.max(0, index - 4) + 5),
+        [
+          "No special rules.",
+          "No wagers.",
+          "Auto Raise when affordable.",
+          "No starting drink.",
+          "No relics or exchanges.",
+          "Finish with 500 chips.",
+        ][index],
+      ],
+    };
+  if (mode === "daily")
+    return {
+      lines: [
+        "DAILY DUNGEON",
+        "One attempt per UTC day.",
+        "Abandoning consumes your attempt.",
+        ...actions,
+      ],
+    };
   if (mode === "home")
     return {
       art: -1,
@@ -511,7 +554,13 @@ export function overlay(mode: Overlay, index: number, s?: GameState): Page {
   return {
     lines:
       mode === "confirm"
-        ? ["ABANDON RUN?", "All progress will be lost.", ...actions]
+        ? [
+            "ABANDON RUN?",
+            s?.mode === "Daily"
+              ? "Daily attempt will be lost."
+              : "All progress will be lost.",
+            ...actions,
+          ]
         : ["PAUSED", floors[s!.floor - 1].name, ...actions],
   };
 }

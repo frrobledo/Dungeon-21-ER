@@ -1,3 +1,5 @@
+import { steps, quick, enterHall, endless } from "./modes";
+import { raise } from "./wager";
 import { has, suit, offer } from "./relics";
 import { rank, score, soft } from "./blackjack";
 import { prepare } from "./powers";
@@ -14,10 +16,14 @@ import { routes, regularBoost } from "./routes";
 export { routes };
 import { enqueue } from "./chains";
 /** Create a clean first floor and its persisted initial choice set. */
-export function start(seed: number): GameState {
+export function start(
+  seed: number,
+  mode: GameState["mode"] = "Standard",
+  contract: GameState["contract"] = "None",
+): GameState {
   const s: GameState = {
-    mode: "Standard",
-    contract: "None",
+    mode,
+    contract,
     cycle: 0,
     stats: statistics(),
     seed,
@@ -29,7 +35,7 @@ export function start(seed: number): GameState {
     hp: maxHP,
     gold: 0,
     shield: false,
-    bag: ["small"],
+    bag: contract === "Empty Pockets" ? [] : ["small"],
     floor: 1,
     step: 1,
     paths: [],
@@ -45,12 +51,17 @@ export function start(seed: number): GameState {
     spent: 0,
   };
   s.paths = routes(s);
+  if (quick(s) && contract !== "Purist") {
+    s.opening = true;
+    s.offers = offer(s);
+  }
   return s;
 }
 /** Suggest an action using only the visible hand and public preview. */
 export function focusHand(s: GameState) {
   const c = s.combat!,
     h = hand(c);
+  if (s.contract === "High Roller") raise(s);
   const bust = c.peek && score([...c.hand, c.deck.at(-1)!]) > 21;
   show(s, "fight", bust || h.total >= (soft(c.hand) ? 18 : 17) ? 1 : 0);
 }
@@ -74,6 +85,9 @@ export function encounter(
           ),
   );
   const c = s.combat;
+  c.max = c.hp = Math.round(
+    c.hp * (quick(s) ? 0.75 : 1 + Math.max(0, s.cycle - 1) * 0.15),
+  );
   c.elite = elite;
   c.plating = elite === "Armored" ? 8 : 0;
   if (elite === "Wealthy") c.hp = c.max += 10;
@@ -116,21 +130,18 @@ export function advance(s: GameState) {
   s.stock = [];
   s.message = [];
   if (boss) {
-    s.floor++;
-    if (has(s, "debt")) {
-      earn(s, 40);
-      s.hp = Math.max(1, s.hp - 5);
-    }
-    s.visited = [];
-    s.step = 1;
-  } else s.step++;
-  if (s.step > floors[s.floor - 1].steps) {
+    if (s.floor === 5) endless(s);
+    else enterHall(s, s.floor + (quick(s) ? 2 : 1));
+    return;
+  }
+  s.step++;
+  if (s.step > steps(s)) {
     if (s.floor >= 4) show(s, "pit", 5);
     else encounter(s, floors[s.floor - 1].chief);
     return;
   }
   s.paths = routes(s);
-  show(s, boss ? "intro" : "paths");
+  show(s, "paths");
 }
 /** Grant gold and track lifetime earnings separately from available funds. */
 export function earn(s: GameState, gold: number) {
@@ -191,7 +202,11 @@ export function finish(s: GameState, attack: boolean, rest = 0) {
     enqueue(s);
   }
   if (!boss && has(s, "shoe")) gold += 10;
-  if ((boss && s.floor < floors.length) || (!boss && !s.normalWin))
+  if (
+    s.contract !== "Purist" &&
+    ((boss && (s.floor < floors.length || s.cycle)) ||
+      (!boss && !s.normalWin && !quick(s)))
+  )
     s.offers = offer(s);
   if (!boss) s.normalWin = true;
   s.gold += c.stolen ?? 0;
@@ -204,6 +219,6 @@ export function finish(s: GameState, attack: boolean, rest = 0) {
   );
   s.message.push("Victory! +" + gold + " C   +" + restored + " HP");
   if (c.stolen) s.message.push("Reclaimed " + c.stolen + " C");
-  s.won = boss && s.floor === floors.length;
+  s.won = !s.cycle && boss && s.floor === floors.length;
   show(s, s.won ? "end" : "result");
 }

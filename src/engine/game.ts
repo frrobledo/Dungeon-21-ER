@@ -54,6 +54,21 @@ export function act(s: GameState, action: GameAction, rest = 0) {
   const i = action.index;
   if (!Number.isInteger(i) || i < 0 || i >= n) return;
   switch (s.screen) {
+    case "retire":
+      if (i === 1) {
+        s.retired = true;
+        show(s, "end");
+        return;
+      }
+      if (s.offers.length) show(s, "reward");
+      else advance(s);
+      return;
+    case "swap":
+      if (i < s.relics.length) s.relics[i] = s.candidate!;
+      delete s.candidate;
+      s.offers = [];
+      advance(s);
+      return;
     case "pit":
       prepareChief(s, i);
       return;
@@ -79,11 +94,21 @@ export function act(s: GameState, action: GameAction, rest = 0) {
       trade(s, i);
       return;
     case "intro":
-      show(s, "paths");
+      show(s, s.opening ? "reward" : "paths");
       return;
     case "reward":
+      if (s.relics.length >= 5) {
+        s.candidate = s.offers[i];
+        show(s, "swap");
+        return;
+      }
       s.relics.push(s.offers[i]);
       s.offers = [];
+      if (s.opening) {
+        delete s.opening;
+        show(s, "paths");
+        return;
+      }
       advance(s);
       return;
     case "ambush":
@@ -128,6 +153,10 @@ export function act(s: GameState, action: GameAction, rest = 0) {
         return;
       }
       if (pending(s)) return;
+      if (s.cycle && s.combat?.id === floors[s.floor - 1].chief) {
+        show(s, "retire");
+        return;
+      }
       if (s.offers.length) {
         show(s, "reward");
         return;

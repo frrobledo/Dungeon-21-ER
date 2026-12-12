@@ -1,3 +1,6 @@
+import { dailySeed, endless } from "../engine/modes";
+import { contracts, type Mode } from "../engine/state";
+import { summary, canContinue } from "../ui/summary";
 import { positions } from "../engine/actions";
 import { migrate } from "./migration";
 import { guide } from "../ui/guide";
@@ -12,12 +15,15 @@ export class Controller {
   mode: Overlay = "home";
   index = 0;
   run?: GameState;
+  private selected: Mode = "Standard";
+  private panel = 0;
   private origin: Overlay = "home";
   /** Bind storage, a seed generator and the explicit host close operation. */
   constructor(
     private journal: Journal<GameState>,
     private seed: () => number,
     private close: () => Promise<void>,
+    private today = () => new Date().toISOString().slice(0, 10),
   ) {}
   /** Restore the latest checkpoint without replaying a selection. */
   async load() {
@@ -27,7 +33,14 @@ export class Controller {
   }
   /** Build the current display from durable and transient state. */
   view() {
-    return overlay(this.mode, this.index, this.run);
+    if (this.mode === "play" && this.run?.screen === "end")
+      return summary(this.run)[this.panel];
+    const page = overlay(this.mode, this.index, this.run);
+    if (this.mode === "mode" && this.run?.daily === this.today()) {
+      page.lines[3] = page.lines[3].replace("Daily", "Daily (played)");
+      if (this.index === 2) page.lines[5] = "Next attempt at UTC midnight.";
+    }
+    return page;
   }
   /** Open a transient panel with its first option selected. */
   private set(mode: Overlay) {
@@ -57,7 +70,19 @@ export class Controller {
       delta = g === "Up" ? -1 : g === "Down" ? 1 : 0;
     if (this.mode === "play" && s) {
       if (s.screen === "end") {
-        if (!delta) this.set("home");
+        const pages = summary(s);
+        if (g === "Double") this.set("home");
+        else if (delta)
+          this.panel = (this.panel + delta + pages.length) % pages.length;
+        else if (canContinue(s) && this.panel === 2) {
+          const next = structuredClone(s);
+          endless(next);
+          await this.commit(next);
+          this.panel = 0;
+        } else if (++this.panel >= pages.length) {
+          this.panel = 0;
+          this.set("home");
+        }
         return;
       }
       const n = count(s),
@@ -98,16 +123,37 @@ export class Controller {
       this.set(this.mode === "pause" ? "play" : "home");
       return;
     }
+    if (this.mode === "contract" || actions[this.index] === "Start Daily") {
+      const daily = this.selected === "Daily",
+        day = this.today();
+      if (daily && s?.daily === day) {
+        this.set("mode");
+        return;
+      }
+      const run = start(
+        daily ? dailySeed(day) : this.seed(),
+        this.selected,
+        daily ? "None" : contracts[this.index],
+      );
+      run.daily = daily ? day : s?.daily;
+      await this.commit(run);
+      this.panel = 0;
+      this.set("play");
+      return;
+    }
     switch (actions[this.index]) {
       case "New Run":
-        if (s && s.screen !== "end") {
-          this.set("confirm");
-          return;
-        }
-      // With no active run, New Run is already confirmed.
+        this.set(s && s.screen !== "end" ? "confirm" : "mode");
+        return;
       case "Abandon Run":
-        await this.commit(start(this.seed()));
-        this.set("play");
+        this.set("mode");
+        return;
+      case "Standard":
+      case "Quick":
+      case "Daily":
+        this.selected = actions[this.index] as Mode;
+        if (this.selected === "Daily" && s?.daily === this.today()) return;
+        this.set(this.selected === "Daily" ? "daily" : "contract");
         return;
       case "Resume":
       case "Continue":
