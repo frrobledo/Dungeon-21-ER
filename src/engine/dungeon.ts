@@ -8,11 +8,14 @@ import { heal, maxHP } from "./inventory";
 import { show, type GameState, type DungeonNode } from "./state";
 /** Sample each path separately, allowing duplicate kinds and enemies. */
 export function routes(s: GameState): DungeonNode[] {
-  const [combat, event, chest] = floors[s.floor - 1].cut;
+  const {
+    cut: [combat, event, chest],
+    enemies,
+  } = floors[s.floor - 1];
   return Array.from({ length: 3 }, () => {
     const n = roll(s, 100);
     if (n < combat)
-      return { kind: "Combat", id: (s.floor - 1) * 5 + roll(s, 4) };
+      return { kind: "Combat", id: enemies[roll(s, enemies.length)] };
     if (n < event) return { kind: "Event", id: roll(s, events.length) };
     return { kind: n < chest ? "Chest" : "Shop", id: 0 };
   });
@@ -53,7 +56,7 @@ export function encounter(s: GameState, id: number) {
   s.combat = deal(
     s,
     id,
-    id % 5 === 4
+    id === f.chief
       ? f.boss
       : f.min +
           Math.floor(
@@ -70,7 +73,7 @@ export function nextRound(s: GameState) {
 }
 /** Advance exactly once after a noncombat reward or a defeated monster. */
 export function advance(s: GameState) {
-  const boss = (s.combat?.id ?? -1) % 5 === 4;
+  const boss = s.combat?.id === floors[s.floor - 1].chief;
   delete s.combat;
   s.stock = [];
   s.message = [];
@@ -79,7 +82,7 @@ export function advance(s: GameState) {
     s.step = 1;
   } else s.step++;
   if (s.step > floors[s.floor - 1].steps) {
-    encounter(s, s.floor * 5 - 1);
+    encounter(s, floors[s.floor - 1].chief);
     return;
   }
   s.paths = routes(s);
@@ -104,13 +107,13 @@ export function finish(s: GameState, attack: boolean, rest = 0) {
     return;
   }
   s.kills++;
-  const boss = c.id % 5 === 4;
+  const boss = c.id === floors[s.floor - 1].chief;
   const gold = boss
     ? 30 * s.floor
     : Math.round(10 * monsters[c.id].difficulty * floors[s.floor - 1].rate);
   earn(s, gold);
   const restored = heal(s, boss ? maxHP : 12);
   s.message.push("Victory! +" + gold + " G   +" + restored + " HP");
-  s.won = boss && s.floor === 3;
+  s.won = boss && s.floor === floors.length;
   show(s, s.won ? "end" : "result");
 }

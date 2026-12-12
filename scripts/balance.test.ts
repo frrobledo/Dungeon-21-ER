@@ -4,6 +4,7 @@
  * RUNS=200 npm run balance
  * Results are per strategy. Minutes are estimates based on decisions, not a clock.
  */
+import { floors } from "../src/content/floors";
 import { test, expect } from "vitest";
 import { start } from "../src/engine/dungeon";
 import { act, count } from "../src/engine/game";
@@ -146,8 +147,8 @@ function decide(s: GameState, policy: Policy): number {
 }
 /** Count decisions, per-floor deaths, purchases and realized item uses across seeded runs. */
 function simulate(policy: Policy, rest = 0, discard?: Item) {
-  const deaths = [0, 0, 0],
-    clears = [0, 0, 0],
+  const deaths = floors.map(() => 0),
+    clears = floors.map(() => 0),
     uses = Object.fromEntries(catalog.map((k) => [k, 0]));
   let swipes = 0,
     combatSeconds = 0,

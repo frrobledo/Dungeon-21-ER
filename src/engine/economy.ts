@@ -1,3 +1,4 @@
+import { floors } from "../content/floors";
 import { catalog, items, type Item } from "../content/items";
 import type { Option } from "../content/events";
 import { earn, encounter } from "./dungeon";
@@ -72,7 +73,8 @@ export function choose(s: GameState, o: Option) {
         ? "The light draws a hunter."
         : "Something blocks your path.",
     ];
-    encounter(s, (s.floor - 1) * 5 + roll(s, 4));
+    const pool = floors[s.floor - 1].enemies;
+    encounter(s, pool[roll(s, pool.length)]);
     show(s, "ambush");
     return;
   }

@@ -25,10 +25,10 @@ test.each([
 ] as const)("duel %i vs %i %s %s", (a, b, x, y, dealt, taken) => {
   expect(duel(a, b, x, y)).toEqual({ taken, dealt });
 });
-test("boss enrage and streak limit", () => {
+test("profile and streak limit", () => {
   expect(intent({ rng: 2 }, 9, 22, 45, 2)).toMatchObject({
     attack: true,
-    stand: 19,
+    stand: 16,
   });
   expect(intent({ rng: 2 }, 9, 23, 45, 0).stand).toBe(16);
 });

@@ -18,7 +18,7 @@ export const help = [
   [
     "HOW TO PLAY",
     "Swipe to move. Tap to choose.",
-    "Clear 3 floors and their bosses.",
+    `Clear ${floors.length} halls and their bosses.`,
     "Pick paths for fights or supplies.",
     "Death ends the run.",
   ],

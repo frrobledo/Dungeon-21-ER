@@ -1,3 +1,4 @@
+import { floors } from "../src/content/floors";
 import { test, expect, vi } from "vitest";
 import { InputGate, nativeCall } from "../src/platform/recovery";
 import { Controller } from "../src/platform/input";
@@ -29,7 +30,7 @@ test("a missing native reply cannot block the queue indefinitely", async () => {
     vi.useRealTimers();
   }
 });
-test.each([4, 9, 14])(
+test.each(floors.map((f) => f.chief))(
   "boss %i keeps hand, focus geometry and actions on double tap",
   async (id) => {
     const data = new Map<string, string>();
@@ -43,7 +44,7 @@ test.each([4, 9, 14])(
       },
     });
     const s = start(47);
-    s.floor = (id + 1) / 5;
+    s.floor = floors.findIndex((f) => f.chief === id) + 1;
     encounter(s, id);
     s.cursor = 1;
     const a = new Controller(

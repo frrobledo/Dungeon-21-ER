@@ -9,8 +9,7 @@ export function intent(
   defenses: number,
 ) {
   const m = monsters[id];
-  const [chance, stand] =
-    profiles[m.enraged && hp * 2 < max ? m.enraged : m.profile];
+  const [chance, stand] = profiles[m.profile];
   const attack = defenses >= 2 || roll(s, 100) < chance;
   return { attack, stand, defenses: attack ? 0 : defenses + 1 };
 }

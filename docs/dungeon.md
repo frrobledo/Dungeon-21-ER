@@ -1,5 +1,3 @@
-# Route generation and bosses
-
-`start(seed)` creates an independent expedition in `src/engine/dungeon.ts`. Each call to `routes(state)` rolls three independent encounters using the cumulative thresholds in `src/content/floors.ts`. Combat chances are 60%, 68% and 76%. Each finished node calls `advance(state)` once. The fourth, fifth and sixth choices on successive floors lead to bosses. Defeating one restores health and awards 30 gold per floor number. Death takes precedence over rewards.
-
-Run `npm test -- dungeon` to check progression and reproducibility.
+# The five halls
+A seeded expedition starts with 120 HP. In src/content/floors.ts each hall supplies enemy IDs, a chief, story IDs, route cutoffs and health ranges. In src/engine/dungeon.ts, `encounter(s, floors[s.floor-1].chief)` follows the last choice. Only the final chief ends the expedition. The five halls require 4 + 5 + 6 + 7 + 8 choices. Each chief pays 30 chips per hall number and restores health. Death takes precedence.
+Run `npm test -- dungeon recovery` to verify route frequencies, progression and boss pause recovery.

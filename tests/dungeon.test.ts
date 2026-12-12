@@ -18,22 +18,22 @@ test("seeded routes repeat and permit three encounters of a kind", () => {
   }
   expect(seen.has("Combat")).toBe(true);
 });
-test("15 choices lead to exactly three mandatory bosses and a terminal win", () => {
+test("30 choices lead to exactly five mandatory bosses and a terminal win", () => {
   const s = start(9);
   let choices = 0;
-  for (let floor = 1; floor <= 3; floor++) {
+  for (let floor = 1; floor <= floors.length; floor++) {
     while (s.screen === "paths") {
       advance(s);
       choices++;
     }
-    expect(s.combat?.id).toBe(floor * 5 - 1);
+    expect(s.combat?.id).toBe(floors[floor - 1].chief);
     Object.assign(s.combat!, { hand: [0, 9], foe: [9, 9, 9], hp: 1 });
     finish(s, true);
     if (!s.won) advance(s);
   }
-  expect(choices).toBe(15);
+  expect(choices).toBe(30);
   expect(s.won).toBe(true);
-  expect(s.gold).toBe(180);
+  expect(s.gold).toBe(450);
 });
 test("simultaneous death loses without paying gold", () => {
   const s = start(42);
@@ -46,13 +46,13 @@ test("simultaneous death loses without paying gold", () => {
 });
 test("route weights and HP intervals hold across all floors", () => {
   const s = start(12345);
-  for (s.floor = 1; s.floor <= 3; s.floor++) {
+  for (s.floor = 1; s.floor <= floors.length; s.floor++) {
     const f = floors[s.floor - 1];
     const tally = { Combat: 0, Chest: 0, Shop: 0, Event: 0 };
     for (let i = 0; i < 10000; i++) {
       for (const r of routes(s)) tally[r.kind]++;
       if (i < 100) {
-        encounter(s, (s.floor - 1) * 5);
+        encounter(s, f.enemies[0]);
         expect(s.combat!.hp).toBeGreaterThanOrEqual(f.min);
         expect(s.combat!.hp).toBeLessThanOrEqual(f.max);
       }
