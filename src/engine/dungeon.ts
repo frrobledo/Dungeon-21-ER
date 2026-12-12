@@ -1,3 +1,4 @@
+import { prepare } from "./powers";
 import { events } from "../content/events";
 import { floors } from "../content/floors";
 import { monsters } from "../content/monsters";
@@ -64,6 +65,7 @@ export function encounter(s: GameState, id: number) {
             Math.pow(roll(s, 10000) / 10000, 1 / s.floor) * (f.max - f.min + 1),
           ),
   );
+  prepare(s, s.combat);
   focusHand(s);
 }
 /** Start the next round without resetting enemy health or behavior. */
@@ -72,6 +74,7 @@ export function nextRound(s: GameState) {
   s.combat = deal(s, c.id, c.hp, c.max, c.defenses);
   s.combat.bet = c.bet;
   s.combat.legacy = c.legacy;
+  prepare(s, s.combat, c);
   focusHand(s);
 }
 /** Advance exactly once after a noncombat reward or a defeated monster. */
@@ -102,7 +105,7 @@ export function finish(s: GameState, attack: boolean, rest = 0) {
   s.rounds++;
   s.message = resolve(s, c, attack, rest);
   if (c.bet === "open") {
-    const win = payout(hand(c).total, c.final!);
+    const win = payout(hand(c).total, c.final!, c.phase === 1);
     earn(s, win);
     c.bet = "closed";
     s.message[0] += " C" + (win - 10 >= 0 ? "+" : "") + (win - 10);
@@ -120,6 +123,7 @@ export function finish(s: GameState, attack: boolean, rest = 0) {
   const gold = boss
     ? 30 * s.floor
     : Math.round(10 * monsters[c.id].difficulty * floors[s.floor - 1].rate);
+  s.gold += c.stolen;
   earn(s, gold);
   const restored = heal(s, boss ? maxHP : 12);
   s.message.push("Victory! +" + gold + " G   +" + restored + " HP");

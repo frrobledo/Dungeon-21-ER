@@ -1,3 +1,4 @@
+import { warning } from "../engine/powers";
 import { events } from "../content/events";
 import { floors } from "../content/floors";
 import { items } from "../content/items";
@@ -221,7 +222,11 @@ export function page(s: GameState): Page {
         lines: [
           header + "   " + effect,
           monsters[m.id].name + "   " + m.hp + " HP",
-          (m.attack ? "Attack" : "Defend") + "   /   Card " + rank(m.foe[0]),
+          (m.attack ? "Attack" : "Defend") +
+            "   /   Card " +
+            rank(m.foe[0]) +
+            " " +
+            warning(s, m),
           m.hand.map(rank).join(" ") + "   = " + total,
           [
             "Hit",

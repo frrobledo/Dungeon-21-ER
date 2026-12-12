@@ -1,3 +1,4 @@
+import { power, modify, drain } from "./powers";
 import { hand } from "./poker";
 import { shuffle, score, rank } from "./blackjack";
 import { intent } from "./enemy-ai";
@@ -6,6 +7,15 @@ import type { Stream } from "./random";
 import type { Item } from "../content/items";
 export interface CombatState {
   id: number;
+  turn: number;
+  armor: number;
+  stolen: number;
+  value: number;
+  phase?: number;
+  double?: boolean;
+  previous?: boolean;
+  taxed?: boolean;
+  cancelled?: boolean;
   bet?: "open" | "closed";
   legacy?: boolean;
   saved22?: boolean;
@@ -35,6 +45,10 @@ export function deal(
   const deck = shuffle(s);
   return {
     id,
+    turn: 1,
+    armor: 0,
+    stolen: 0,
+    value: 0,
     hp,
     max,
     deck,
@@ -63,12 +77,13 @@ export function use(p: Player, c: CombatState, index: number) {
   if (!item || !usable(p, c, item)) return false;
   p.bag.splice(index, 1);
   c.used = item;
+  if (power(c) === "leech") c.hp = Math.min(c.max, c.hp + 3);
   switch (item) {
     case "small":
-      heal(p, 20);
+      heal(p, power(c) === "surgeon" ? 10 : 20);
       break;
     case "large":
-      heal(p, 45);
+      heal(p, power(c) === "surgeon" ? 22 : 45);
       break;
     case "shield":
       p.shield = true;
@@ -98,8 +113,14 @@ export function duel(
   b: number,
   attack: boolean,
   enemyAttack: boolean,
+  houseTie = false,
 ) {
   if (a > 21) return { taken: b > 21 ? 0 : b, dealt: 0 };
+  if (houseTie && a === b)
+    return {
+      taken: enemyAttack ? Math.round(b * (attack ? 1.5 : 0.25)) : 0,
+      dealt: attack && enemyAttack ? Math.round(a / 2) : 0,
+    };
   return {
     taken: b > 21 ? 0 : damage(b, a, enemyAttack, attack),
     dealt: damage(a, b, attack, enemyAttack),
@@ -127,13 +148,17 @@ export function resolve(
   let b = score(c.foe);
   if (c.used === "smoke" && b <= 21) b = Math.max(0, b - 5);
   c.final = b;
-  let { taken, dealt } = duel(a, b, attack, c.attack);
+  let { taken, dealt } = duel(a, b, attack, c.attack, c.phase === 1);
+  c.playerAttack = attack && h.valid;
   if (dealt) dealt += h.bonus;
+  ({ taken, dealt } = modify(p, c, h, dealt, taken));
   taken = Math.max(0, taken - h.block);
   const before = p.hp,
     enemy = c.hp;
+  const loss = Math.min(before, Math.max(0, taken - (p.shield ? 10 : 0)));
   const revived = harm(p, taken);
   c.hp = Math.max(0, c.hp - dealt);
+  drain(p, c, loss, h.valid);
   // Optional recovery is used only by the balance experiment.
   if (rest && a <= 21 && b <= 21 && !attack && !c.attack) {
     heal(p, rest);
@@ -156,7 +181,7 @@ export function resolve(
   return [
     title,
     revived
-      ? "Feather! Revived at 25 HP"
+      ? "Revived at 25 HP"
       : "You -" + (before - p.hp) + " HP   Foe -" + (enemy - c.hp) + " HP",
   ];
 }
