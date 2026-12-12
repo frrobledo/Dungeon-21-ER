@@ -4,6 +4,7 @@
  * RUNS=200 npm run balance
  * Results are per strategy. Minutes are estimates based on decisions, not a clock.
  */
+import { metrics } from "./metrics";
 import { decide, type Policy } from "./policies";
 import { floors } from "../src/content/floors";
 import { test, expect } from "vitest";
@@ -17,6 +18,7 @@ declare const process: {
 const runs = Number(process.env.RUNS ?? 10000);
 /** Count decisions, per-floor deaths, purchases and realized item uses across seeded runs. */
 function simulate(policy: Policy) {
+  const tracker = metrics();
   const deaths = floors.map(() => 0),
     clears = floors.map(() => 0),
     uses = Object.fromEntries(catalog.map((k) => [k, 0]));
@@ -60,6 +62,7 @@ function simulate(policy: Policy) {
       )
         combatSeconds += 4 + moves;
       if (phase === "paths") {
+        tracker.paths(s);
         paths++;
         if (s.paths.every((p) => p.kind === "Combat")) forced++;
       }
@@ -71,7 +74,9 @@ function simulate(policy: Policy) {
         if (!c!.attack) dual++;
       }
       const feather = s.bag.includes("feather");
+      const before = s.hp;
       act(s, { type: "select", index: i });
+      if (s.rounds !== old) tracker.hand(s, Math.max(0, before - s.hp));
       if (feather && !s.bag.includes("feather")) uses.feather++;
       if (s.rounds !== old && (String(s.screen) === "result" || !s.hp || s.won))
         fights++;
@@ -113,6 +118,7 @@ function simulate(policy: Policy) {
   }
   const avg = (n: number, d = runs) => +(n / d).toFixed(2);
   return {
+    ...tracker.report(),
     policy,
     winMinutes: wins ? avg(winTime, wins * 60) : null,
     runs,
