@@ -46,7 +46,6 @@ test.each(floors.map((f) => f.chief))(
     const s = start(47);
     s.floor = floors.findIndex((f) => f.chief === id) + 1;
     encounter(s, id);
-    s.cursor = 1;
     const a = new Controller(
       journal,
       () => 1,
@@ -55,6 +54,15 @@ test.each(floors.map((f) => f.chief))(
     await journal.save(s);
     await a.load();
     await a.input("Tap");
+    const intro = a.view();
+    expect(intro.layout).toBe("encounter");
+    await a.input("Double");
+    expect(a.mode).toBe("pause");
+    await a.input("Tap");
+    expect(a.run).toEqual(s);
+    expect(a.view()).toEqual(intro);
+    await a.input("Tap");
+    expect(a.run!.screen).toBe("fight");
     for (const screen of ["fight", "reveal", "round"] as const) {
       a.run!.screen = screen;
       const before = a.view(),

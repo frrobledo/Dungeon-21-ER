@@ -83,6 +83,7 @@ export function act(s: GameState, action: GameAction, rest = 0) {
       advance(s);
       return;
     case "ambush":
+    case "encounter":
       focusHand(s);
       return;
     case "reveal": {

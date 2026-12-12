@@ -30,7 +30,11 @@ test("30 choices lead to exactly five mandatory bosses and a terminal win", () =
       choices++;
     }
     expect(s.combat?.id).toBe(floors[floor - 1].chief);
+    expect(s.screen).toBe("encounter");
     Object.assign(s.combat!, { hand: [0, 9], foe: [9, 9, 9], hp: 1 });
+    const before = structuredClone(s);
+    act(s, { type: "select", index: 0 });
+    expect(s).toEqual({ ...before, screen: "fight", cursor: 1 });
     finish(s, true);
     if (!s.won) advance(s);
   }

@@ -17,6 +17,7 @@ test("a bust shows the last card, then J + 8 counters for 18 even on defense", (
   });
   const tap = { type: "select", index: 0 } as const;
   act(s, tap);
+  act(s, tap);
   expect(page(s).lines.join(" ")).toContain("BUST  +K");
   expect(s.hp).toBe(120);
   const restored = structuredClone(s);
@@ -50,6 +51,16 @@ test("the bouncer pays or announces an ambush", () => {
     expect(s.screen).toBe(seed === 1 ? "result" : "ambush");
     expect(s.gold).toBe(seed === 1 ? 15 : 0);
     expect(s.message.join(" ")).toMatch(/pocket/i);
+    if (s.screen === "ambush") {
+      expect(page(s)).toMatchObject({
+        layout: "encounter",
+        art: s.combat!.id,
+        detail: expect.any(String),
+      });
+      expect(page(s).lines[1]).toContain("The House calls your bluff.");
+      act(s, { type: "select", index: 0 });
+      expect(s.screen).toBe("fight");
+    }
   }
 });
 test("every story has a right-hand paragraph separate from the actions", () => {

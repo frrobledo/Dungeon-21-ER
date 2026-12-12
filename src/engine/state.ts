@@ -15,6 +15,7 @@ export type Screen =
   | "paths"
   | "reveal"
   | "ambush"
+  | "encounter"
   | "fight"
   | "bag"
   | "round"

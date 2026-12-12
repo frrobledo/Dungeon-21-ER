@@ -60,7 +60,7 @@ export function start(seed: number): GameState {
 export function focusHand(s: GameState) {
   show(s, "fight", hand(s.combat!).total === 21 ? 1 : 0);
 }
-/** Enter a selected fight with floor-specific health or the fixed boss total. */
+/** Prepare the opening hand and show the rival's power before the first action. */
 export function encounter(s: GameState, id: number) {
   const f = floors[s.floor - 1];
   s.combat = deal(
@@ -75,7 +75,7 @@ export function encounter(s: GameState, id: number) {
   );
   prepare(s, s.combat);
   if (has(s, "deck")) s.combat.peek = rank(s.combat.deck.at(-1)!);
-  focusHand(s);
+  show(s, "encounter");
 }
 /** Start the next round without resetting enemy health or behavior. */
 export function nextRound(s: GameState) {

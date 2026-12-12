@@ -61,24 +61,26 @@ export const help = [
     "Each choice saves on this phone.",
   ],
 ];
-const rules: Record<Power | "legacy", string[]> = {
+/** Power explanations shared by the encounter screen and pause guide. */
+export const powerRules: Record<Power | "legacy", readonly string[]> = {
   legacy: ["Classic fight from your old save.", "New powers start next fight."],
   mimic: ["Hits steal up to 5 chips.", "Win to reclaim them."],
   twins: ["Lose 5 damage without a combo."],
   dice: ["The die adds 1 to 6 to each hit."],
   leech: ["Each item heals the Leech 3 HP."],
   king: [
-    "Each tax chip absorbs 3 per hit.",
+    "Tax starts with 3 chips. Each chip",
+    "blocks 3 damage every hit.",
     "Hits break one, combos break two.",
-    "Below half, one chip returns.",
+    "One chip returns below half HP.",
   ],
   guard: ["Blocks the first 10 damage."],
-  turtle: ["Two cards deal 6 less damage."],
+  turtle: ["Its two-card hand blocks 6."],
   counter: ["Repeat attacks lose 8 damage.", "Defend to break the streak."],
   brass: ["Guard then punch for +8."],
   jack: [
-    "Guard stores up to 10 blocked.",
-    "Smash spends it on the next hit.",
+    "Guard stores up to 10 damage.",
+    "Next round, Smash adds it.",
     "Below half, Smash adds 5 more.",
   ],
   eater: ["Taking damage heals it 5 HP."],
@@ -86,13 +88,13 @@ const rules: Record<Power | "legacy", string[]> = {
   blood: ["Pays 3 HP for +6 on attacks.", "Cannot spend its last 3 HP."],
   surgeon: ["Drinks heal half, rounded down."],
   queen: [
-    "Drains half the damage you take.",
-    "A valid heart stops the drain.",
-    "Below half she loses 3 each turn",
-    "and hits for 5 more.",
+    "She heals half the damage you take.",
+    "Her heart + your valid hand stop it.",
+    "Below half, she loses 3 HP per deal",
+    "and hits for 5 extra damage.",
   ],
-  blades: ["Two cards expose you to +5."],
-  shark: ["Each Hit adds 2 to its damage."],
+  blades: ["Its two-card hand deals +5."],
+  shark: ["Each card it draws adds 2 damage."],
   executioner: ["A bust adds 10 to its counter."],
   knight: ["A final 21 doubles its damage."],
   ace: [
@@ -111,16 +113,16 @@ const rules: Record<Power | "legacy", string[]> = {
   ],
   house: [
     "Dealer stands at 17, wins ties.",
-    "At 80 HP, Gambler cycles x1/x2.",
-    "At 40 HP, Devil attacks to 19.",
-    "Combos hit Devil for 8 extra.",
+    "At 80 HP, double damage both ways",
+    "every other hand. At 40, Devil",
+    "hits to 19. Your combos deal +8.",
   ],
 };
 /** Build a scroll-free table reference followed by one page per owned relic. */
 export function guide(s: GameState) {
   const c = s.combat;
   const info = c
-    ? [monsters[c.id].name, warning(s, c), ...rules[power(c)]]
+    ? [monsters[c.id].name, warning(s, c), ...powerRules[power(c)]]
     : [
         "TABLE RULES",
         "Choose a rival to see its power.",

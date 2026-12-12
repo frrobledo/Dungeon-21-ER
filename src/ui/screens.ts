@@ -1,9 +1,9 @@
 import { capacity } from "../engine/inventory";
-import { guide, help } from "./guide";
+import { guide, help, powerRules } from "./guide";
 export { help };
 import { card, hand } from "../engine/poker";
-import { effects, has, relics } from "../engine/relics";
-import { warning } from "../engine/powers";
+import { effects, has, relics, type Relic } from "../engine/relics";
+import { power, warning } from "../engine/powers";
 import { events } from "../content/events";
 import { floors } from "../content/floors";
 import { items } from "../content/items";
@@ -12,12 +12,15 @@ import { rank, score } from "../engine/blackjack";
 import { usable, needsCard } from "../engine/combat";
 import { affordable, allowed, price } from "../engine/economy";
 import type { GameState } from "../engine/state";
-/** A fixed row layout shared by the glasses and phone. -1 denotes the dealer. */
+/** Numeric art IDs identify portraits (-1 is the dealer). Relic keys identify item sprites. */
+export type PageArt = number | Relic;
+/** A fixed row layout shared by the glasses and phone. */
 export interface Page {
   lines: string[];
-  art?: number;
+  art?: PageArt;
   stats?: string;
   detail?: string;
+  layout?: "encounter";
 }
 export type Overlay = "home" | "pause" | "confirm" | "help" | "guide" | "play";
 /** Return menu commands for the current overlay, hiding unavailable saves. */
@@ -93,16 +96,19 @@ export function page(s: GameState): Page {
         ...s.relics.map((k, j) => choice(relics[k][0], j)),
         choice("Back", s.relics.length),
       );
-    case "reward":
+    case "reward": {
+      const relic = s.offers[i] ?? s.offers[0];
       return {
         stats,
-        detail: relics[s.offers[i] ?? s.offers[0]][1],
+        art: relic,
+        detail: relics[relic]?.[1],
         lines: [
           "Pick a relic",
           ...s.offers.map((k, j) => choice(relics[k][0], j)),
           choice("Pause", s.offers.length),
         ],
       };
+    }
     case "paths":
       return list(
         "Paths",
@@ -142,13 +148,19 @@ export function page(s: GameState): Page {
       };
     }
     case "ambush":
-      return list(
-        "Ambush",
-        ...s.message,
-        monsters[c!.id].name + " approaches!",
-        choice("Fight", 0),
-        choice("Pause", 1),
-      );
+    case "encounter":
+      return {
+        layout: "encounter",
+        stats,
+        art: artId(c!),
+        detail: powerRules[power(c!)].join(" "),
+        lines: [
+          monsters[c!.id].name,
+          s.screen === "ambush" ? s.message.join(". ") : "",
+          choice("Fight", 0),
+          choice("Pause", 1),
+        ],
+      };
     case "reveal": {
       const m = c!,
         a = hand(m).total,

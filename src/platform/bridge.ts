@@ -1,7 +1,7 @@
 import { nativeCall } from "./recovery";
 import * as sdk from "@evenrealities/even_hub_sdk";
 import type { Page } from "../ui/screens";
-import { rows, sprite } from "../ui/renderer";
+import { imageBounds, rows, sprite } from "../ui/renderer";
 import type { Gesture } from "./input";
 /** Translate the two SDK event sources into one wearable gesture stream. */
 export function listen(
@@ -22,24 +22,25 @@ export function listen(
       send((["Tap", "Up", "Down", "Double"] as Gesture[])[t]);
   });
 }
-/** Maintain a text cache and a single static portrait on the wearable. */
+/** Maintain a cache of the wearable's text and image containers. */
 export class Display {
   private initialized = false;
   private previous?: Page;
   /** Bind the current Even App session. */
   constructor(private bridge: sdk.EvenAppBridge) {}
-  /** Rebuild on layout change and otherwise send only changed rows. */
+  /** Rebuild on layout change and otherwise send only changed text and art. */
   async render(p: Page, force = false) {
     const lines = rows(p),
       old = this.previous;
     this.previous = undefined;
-    if (
+    const rebuild =
       force ||
       !old ||
-      old.art !== p.art ||
+      old.layout !== p.layout ||
+      typeof old.art !== typeof p.art ||
       !!old.stats !== !!p.stats ||
-      !!old.detail !== !!p.detail
-    ) {
+      !!old.detail !== !!p.detail;
+    if (rebuild) {
       // A long boss name can take native scroll focus. Use a short fixed header.
       const textObject = lines.map(
         (r, i) =>
@@ -54,19 +55,20 @@ export class Display {
             isEventCapture: i === 0 ? 1 : 0,
           }),
       );
-      const imageObject =
-        p.art === undefined
-          ? []
-          : [
-              new sdk.ImageContainerProperty({
-                containerID: 9,
-                containerName: "portrait",
-                xPosition: 168,
-                yPosition: 39,
-                width: 240,
-                height: 96,
-              }),
-            ];
+      const imageObject = [];
+      if (p.art !== undefined) {
+        const { x, y, width, height } = imageBounds(p.art, p.layout);
+        imageObject.push(
+          new sdk.ImageContainerProperty({
+            containerID: 9,
+            containerName: "portrait",
+            xPosition: x,
+            yPosition: y,
+            width,
+            height,
+          }),
+        );
+      }
       const layout = {
         containerTotalNum: lines.length + imageObject.length,
         textObject,
@@ -89,20 +91,6 @@ export class Display {
         ))
       )
         throw Error("Display unavailable");
-      if (p.art !== undefined) {
-        const data = atob(sprite(p.art).toDataURL().split(",")[1]);
-        const result = await nativeCall(
-          this.bridge.updateImageRawData(
-            new sdk.ImageRawDataUpdate({
-              containerID: 9,
-              containerName: "portrait",
-              imageData: Uint8Array.from(data, (c) => c.charCodeAt(0)),
-            }),
-          ),
-        );
-        if (!sdk.ImageRawDataUpdateResult.isSuccess(result))
-          throw Error("Portrait unavailable");
-      }
     } else {
       const prior = rows(old);
       for (const [i, line] of lines.entries()) {
@@ -120,6 +108,20 @@ export class Display {
         )
           throw Error("Text unavailable");
       }
+    }
+    if (p.art !== undefined && (rebuild || old?.art !== p.art)) {
+      const data = atob(sprite(p.art).toDataURL().split(",")[1]);
+      const result = await nativeCall(
+        this.bridge.updateImageRawData(
+          new sdk.ImageRawDataUpdate({
+            containerID: 9,
+            containerName: "portrait",
+            imageData: Uint8Array.from(data, (c) => c.charCodeAt(0)),
+          }),
+        ),
+      );
+      if (!sdk.ImageRawDataUpdateResult.isSuccess(result))
+        throw Error("Image unavailable");
     }
     this.previous = p;
   }

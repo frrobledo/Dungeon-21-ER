@@ -33,6 +33,7 @@ test("rescue works once per fight, including after reload", () => {
   const s = start(10);
   s.relics = ["roulette"];
   encounter(s, 0);
+  act(s, { type: "select", index: 0 });
   for (const expected of [21, 22]) {
     const c = s.combat!;
     c.hand = [9, 7];
