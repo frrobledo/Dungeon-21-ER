@@ -4,32 +4,47 @@ export interface ItemDefinition {
   effect: string;
 }
 export const items = {
-  small: { name: "Small Potion", price: 15, effect: "Restore up to 20 HP." },
-  large: { name: "Large Potion", price: 30, effect: "Restore up to 45 HP." },
+  small: { name: "House Drink", price: 15, effect: "Restore up to 20 HP." },
+  large: { name: "Royal Reserve", price: 30, effect: "Restore up to 45 HP." },
   smoke: {
-    name: "Smoke Bomb",
+    name: "Forged Card",
     price: 20,
     effect: "Subtract 5 from a valid enemy hand, even on a counter.",
   },
   shield: {
-    name: "Iron Shield",
+    name: "Insurance",
     price: 20,
     effect: "Block up to 10 damage on the next hit.",
   },
   coin: {
-    name: "Lucky Coin",
+    name: "Mulligan",
     price: 15,
     effect: "Replace the last card in your hand. You can still bust.",
   },
   ball: {
-    name: "Crystal Ball",
+    name: "Marked Lens",
     price: 10,
     effect: "See the next card before deciding to draw.",
   },
   feather: {
-    name: "Phoenix Feather",
+    name: "Second Chance",
     price: 55,
     effect: "Used automatically on death. Revive with 25 HP.",
+  },
+  ace: {
+    name: "Ace Up Your Sleeve",
+    price: 35,
+    effect: "Turn the last card into an ace of its suit.",
+  },
+  cut: {
+    name: "Cut the Deck",
+    price: 15,
+    effect: "Discard the next card without drawing.",
+  },
+  wild: {
+    name: "Wild Joker",
+    price: 30,
+    effect: "Wild last card for combos only. Total stays the same.",
   },
 } satisfies Record<string, ItemDefinition>;
 export type Item = keyof typeof items;

@@ -1,3 +1,4 @@
+import { relics } from "../engine/relics";
 import { warning } from "../engine/powers";
 import { events } from "../content/events";
 import { floors } from "../content/floors";
@@ -5,7 +6,7 @@ import { items } from "../content/items";
 import { monsters } from "../content/monsters";
 import { rank, score } from "../engine/blackjack";
 import { usable, needsCard } from "../engine/combat";
-import { affordable, allowed } from "../engine/economy";
+import { affordable, allowed, price } from "../engine/economy";
 import type { GameState } from "../engine/state";
 /** A fixed row layout shared by the glasses and phone. -1 denotes the castle. */
 export interface Page {
@@ -84,6 +85,39 @@ export function page(s: GameState): Page {
   });
   const choice = (v: string, j: number) => mark(v, j, i);
   switch (s.screen) {
+    case "intro":
+      return {
+        art: -1,
+        lines: [f.name, f.motto, choice("Enter", 0), choice("Pause", 1)],
+      };
+    case "sell":
+      return list(
+        "Sell",
+        ...s.bag.map((k, j) =>
+          choice(
+            items[k].name + " " + Math.floor(items[k].price / 2) + " C",
+            j,
+          ),
+        ),
+        choice("Back", s.bag.length),
+        choice("Pause", s.bag.length + 1),
+      );
+    case "exchange":
+      return list(
+        "Exchange",
+        ...s.relics.map((k, j) => choice(relics[k][0], j)),
+        choice("Back", s.relics.length),
+      );
+    case "reward":
+      return {
+        stats,
+        detail: relics[s.offers[i] ?? s.offers[0]][1],
+        lines: [
+          "Pick a relic",
+          ...s.offers.map((k, j) => choice(relics[k][0], j)),
+          choice("Pause", s.offers.length),
+        ],
+      };
     case "paths":
       return list(
         "Paths",
@@ -162,14 +196,14 @@ export function page(s: GameState): Page {
         "Shop",
         ...s.stock.map((k, j) =>
           mark(
-            items[k].name + "   " + items[k].price + " G",
+            items[k].name + "   " + price(s, k) + " C",
             j,
             i,
             affordable(s, j),
           ),
         ),
         mark(
-          "Full heal   40 G",
+          "Full heal " + price(s) + " C",
           s.stock.length,
           i,
           affordable(s, s.stock.length),

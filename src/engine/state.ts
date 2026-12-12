@@ -1,3 +1,4 @@
+import type { Relic } from "./relics";
 import type { Item } from "../content/items";
 import type { CombatState } from "./combat";
 import type { Player } from "./inventory";
@@ -7,6 +8,10 @@ export interface DungeonNode {
   id: number;
 }
 export type Screen =
+  | "intro"
+  | "reward"
+  | "sell"
+  | "exchange"
   | "paths"
   | "reveal"
   | "ambush"
@@ -20,6 +25,11 @@ export type Screen =
   | "end";
 /** All mutable gameplay data, without host handles or callbacks. */
 export interface GameState extends Player, Stream {
+  relics: Relic[];
+  offers: Relic[];
+  visited: number[];
+  normalWin: boolean;
+  bonusLoot?: boolean;
   seed: number;
   floor: number;
   step: number;

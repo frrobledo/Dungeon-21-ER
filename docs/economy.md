@@ -1,5 +1,3 @@
-# Stories, treasure and shops
-
-`act(state, {type: 'select', index})` in `src/engine/game.ts` routes a menu option to the current screen only. The twelve stories in `src/content/events.ts` offer equally likely outcomes within each option. Costs are checked before drawing. Combat replaces the event when triggered. Gold from a chest is credited once before any replacement choice.
-
-`src/engine/economy.ts` rolls three different products per shop. Buying removes one slot and moves the cursor to Leave. Full healing costs 40 gold. A full bag blocks purchases, while found items offer replacement or discard. Run `npm test -- economy`.
+# Chips, events and relics
+Each hall in src/content/floors.ts draws from four stories in src/content/events.ts. Entering a story marks it visited until all four have been played. Equal-weight slots encode the displayed odds. In src/engine/economy.ts, `price(s, item)` returns the discounted charge. A pawn sale pays half list price. Soul Exchange replaces a chosen passive with a random unowned one for 10 HP. Back Room pays its extra item before the relic draft.
+The first regular victory and four intermediate chiefs each trigger `offer(s)` in src/engine/relics.ts. Three distinct candidates are saved before display. The selected passive lasts until game over. The bag retains four slots, independent of the five relics. Test with `npm test -- economy relics`.

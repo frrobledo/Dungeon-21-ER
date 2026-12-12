@@ -24,11 +24,11 @@ test("shop stock, healing cap and funds", () => {
 test("sacrifices cannot kill and rewards require payment", () => {
   const s = start(3);
   s.hp = 15;
-  choose(s, events[0].choices[0]);
+  choose(s, events[1].choices[0]);
   expect(s.gold).toBe(0);
   s.hp = 16;
-  choose(s, events[0].choices[0]);
-  expect([s.hp, s.gold]).toEqual([1, 35]);
+  choose(s, events[1].choices[0]);
+  expect([s.hp, s.gold]).toEqual([1, 40]);
 });
 test("full bag chest survives reload and replacement does not duplicate gold", () => {
   const s = start(5);

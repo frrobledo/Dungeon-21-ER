@@ -1,7 +1,9 @@
+import type { Relic } from "./relics";
 import type { Item } from "../content/items";
 export const maxHP = 120,
   capacity = 4;
 export interface Player {
+  relics?: Relic[];
   hp: number;
   gold: number;
   bag: Item[];

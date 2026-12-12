@@ -1,3 +1,4 @@
+import { has, effects } from "./relics";
 import { power, modify, drain } from "./powers";
 import { hand } from "./poker";
 import { shuffle, score, rank } from "./blackjack";
@@ -30,6 +31,9 @@ export interface CombatState {
   attack: boolean;
   stand: number;
   defenses: number;
+  rescued?: boolean;
+  second?: Item;
+  forged?: boolean;
   used?: Item;
   peek?: string;
   playerAttack?: boolean;
@@ -65,7 +69,11 @@ export function hit(c: CombatState) {
 /** Check turn limits, passive items and effects that would have no benefit. */
 export function usable(p: Player, c: CombatState, item: Item) {
   return (
-    !c.used &&
+    (!c.used || (has(p, "sleeve") && !c.second)) &&
+    !(item === "smoke" && c.forged) &&
+    !(item === "wild" && c.wild !== undefined) &&
+    !(item === "ace" && c.hand.at(-1)! % 13 === 0) &&
+    !(item === "ball" && c.peek) &&
     item !== "feather" &&
     !(item === "shield" && p.shield) &&
     !((item === "small" || item === "large") && p.hp === maxHP)
@@ -76,9 +84,25 @@ export function use(p: Player, c: CombatState, index: number) {
   const item = p.bag[index];
   if (!item || !usable(p, c, item)) return false;
   p.bag.splice(index, 1);
-  c.used = item;
+  if (c.used) c.second = item;
+  else c.used = item;
   if (power(c) === "leech") c.hp = Math.min(c.max, c.hp + 3);
   switch (item) {
+    case "smoke":
+      c.forged = true;
+      break;
+    case "ace":
+      c.changed = true;
+      c.hand[c.hand.length - 1] -= c.hand.at(-1)! % 13;
+      delete c.saved22;
+      break;
+    case "cut":
+      c.deck.pop();
+      delete c.peek;
+      break;
+    case "wild":
+      c.wild = c.hand.length - 1;
+      break;
     case "small":
       heal(p, power(c) === "surgeon" ? 10 : 20);
       break;
@@ -94,6 +118,8 @@ export function use(p: Player, c: CombatState, index: number) {
     case "coin":
       c.changed = true;
       c.hand.pop();
+      delete c.saved22;
+      if (c.wild === c.hand.length) delete c.wild;
       hit(c);
       break;
     // Smoke is applied after drawing so it cannot undo a monster bust.
@@ -146,17 +172,22 @@ export function resolve(
     a = h.total;
   while (needsCard(c)) drawEnemy(c);
   let b = score(c.foe);
-  if (c.used === "smoke" && b <= 21) b = Math.max(0, b - 5);
+  if ((c.forged || c.used === "smoke") && b <= 21) b = Math.max(0, b - 5);
   c.final = b;
   let { taken, dealt } = duel(a, b, attack, c.attack, c.phase === 1);
   c.playerAttack = attack && h.valid;
-  if (dealt) dealt += h.bonus;
+  const { bonus, block } = effects(p, c, h);
+  if (dealt) dealt += bonus;
   ({ taken, dealt } = modify(p, c, h, dealt, taken));
-  taken = Math.max(0, taken - h.block);
+  taken = Math.max(0, taken - block);
   const before = p.hp,
     enemy = c.hp;
   const loss = Math.min(before, Math.max(0, taken - (p.shield ? 10 : 0)));
   const revived = harm(p, taken);
+  if (has(p, "mirror") && !attack && h.valid && c.attack && b <= 21 && !loss)
+    dealt += 4;
+  if (has(p, "seven") && a === 17 && (b > 21 || a > b) && dealt && p.hp)
+    heal(p, 4);
   c.hp = Math.max(0, c.hp - dealt);
   drain(p, c, loss, h.valid);
   // Optional recovery is used only by the balance experiment.

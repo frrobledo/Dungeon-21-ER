@@ -1,5 +1,7 @@
+import { has, suit, offer } from "./relics";
+import { rank } from "./blackjack";
 import { prepare } from "./powers";
-import { events } from "../content/events";
+
 import { floors } from "../content/floors";
 import { monsters } from "../content/monsters";
 import { roll } from "./random";
@@ -13,12 +15,14 @@ export function routes(s: GameState): DungeonNode[] {
   const {
     cut: [combat, event, chest],
     enemies,
+    stories,
   } = floors[s.floor - 1];
+  const pool = stories.filter((id) => !s.visited.includes(id));
   return Array.from({ length: 3 }, () => {
     const n = roll(s, 100);
     if (n < combat)
       return { kind: "Combat", id: enemies[roll(s, enemies.length)] };
-    if (n < event) return { kind: "Event", id: roll(s, events.length) };
+    if (n < event) return { kind: "Event", id: pool[roll(s, pool.length)] };
     return { kind: n < chest ? "Chest" : "Shop", id: 0 };
   });
 }
@@ -26,6 +30,10 @@ export function routes(s: GameState): DungeonNode[] {
 export function start(seed: number): GameState {
   const s: GameState = {
     seed,
+    visited: [],
+    normalWin: false,
+    relics: [],
+    offers: [],
     rng: seed >>> 0 || 1,
     hp: maxHP,
     gold: 0,
@@ -66,12 +74,14 @@ export function encounter(s: GameState, id: number) {
           ),
   );
   prepare(s, s.combat);
+  if (has(s, "deck")) s.combat.peek = rank(s.combat.deck.at(-1)!);
   focusHand(s);
 }
 /** Start the next round without resetting enemy health or behavior. */
 export function nextRound(s: GameState) {
   const c = s.combat!;
   s.combat = deal(s, c.id, c.hp, c.max, c.defenses);
+  s.combat.rescued = c.rescued;
   s.combat.bet = c.bet;
   s.combat.legacy = c.legacy;
   prepare(s, s.combat, c);
@@ -85,6 +95,7 @@ export function advance(s: GameState) {
   s.message = [];
   if (boss) {
     s.floor++;
+    s.visited = [];
     s.step = 1;
   } else s.step++;
   if (s.step > floors[s.floor - 1].steps) {
@@ -120,13 +131,22 @@ export function finish(s: GameState, attack: boolean, rest = 0) {
   }
   s.kills++;
   const boss = c.id === floors[s.floor - 1].chief;
-  const gold = boss
+  let gold = boss
     ? 30 * s.floor
     : Math.round(10 * monsters[c.id].difficulty * floors[s.floor - 1].rate);
-  s.gold += c.stolen;
+  const legal = hand(c).valid;
+  if (has(s, "diamond") && legal) gold += 3 * suit(c, 1);
+  if (!boss && has(s, "shoe")) gold += 10;
+  if ((boss && s.floor < floors.length) || (!boss && !s.normalWin))
+    s.offers = offer(s);
+  if (!boss) s.normalWin = true;
+  s.gold += c.stolen ?? 0;
   earn(s, gold);
-  const restored = heal(s, boss ? maxHP : 12);
-  s.message.push("Victory! +" + gold + " G   +" + restored + " HP");
+  const restored = heal(
+    s,
+    boss ? maxHP : 12 + (legal && has(s, "heart") ? 3 * suit(c, 0) : 0),
+  );
+  s.message.push("Victory! +" + gold + " C   +" + restored + " HP");
   s.won = boss && s.floor === floors.length;
   show(s, s.won ? "end" : "result");
 }

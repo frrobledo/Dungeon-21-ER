@@ -39,16 +39,16 @@ test("no enemy or story names leak before selection", () => {
   expect(text).toContain("Hard");
   expect(text).not.toMatch(/Gargoyle|Fallen Scout/);
 });
-test("the lantern heals or announces an ambush without creating an item", () => {
+test("the bouncer pays or announces an ambush", () => {
   for (const seed of [1, 10000]) {
     const s = start(8);
     s.hp = 60;
     s.rng = seed;
-    choose(s, events[3].choices[1]);
+    choose(s, events[7].choices[0]);
     expect(s.bag).toEqual(["small"]);
     expect(s.screen).toBe(seed === 1 ? "result" : "ambush");
-    expect(s.hp).toBe(seed === 1 ? 68 : 60);
-    expect(s.message.join(" ")).toMatch(/light/i);
+    expect(s.gold).toBe(seed === 1 ? 15 : 0);
+    expect(s.message.join(" ")).toMatch(/pocket/i);
   }
 });
 test("every story has a right-hand paragraph separate from the actions", () => {

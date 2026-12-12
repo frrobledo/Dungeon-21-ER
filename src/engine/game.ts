@@ -1,15 +1,25 @@
+import { rescue } from "./relics";
+import { floors } from "../content/floors";
+import { catalog } from "../content/items";
+import { roll } from "./random";
 import { events } from "../content/events";
 import { hit, use, needsCard, drawEnemy } from "./combat";
 import { hand } from "./poker";
 import { raise } from "./wager";
 import { advance, encounter, finish, focusHand, nextRound } from "./dungeon";
-import { buy, chest, choose, shop } from "./economy";
+import { buy, chest, choose, shop, trade, reward } from "./economy";
 import { show, type GameState } from "./state";
 export type GameAction =
   { type: "select"; index: number } | { type: "move"; delta: number };
 /** Return the number of game options, excluding the host pause shortcut. */
 export function count(s: GameState) {
   switch (s.screen) {
+    case "reward":
+      return s.offers.length;
+    case "sell":
+      return s.bag.length + 1;
+    case "exchange":
+      return s.relics.length + 1;
     case "paths":
       return 3;
     case "fight":
@@ -43,6 +53,9 @@ function enter(s: GameState, index: number) {
       break;
     case "Event":
       s.event = path.id;
+      s.visited.push(path.id);
+      if (s.visited.length >= floors[s.floor - 1].stories.length)
+        s.visited = [];
       show(s, "event");
   }
 }
@@ -57,6 +70,18 @@ export function act(s: GameState, action: GameAction, rest = 0) {
   const i = action.index;
   if (!Number.isInteger(i) || i < 0 || i >= n) return;
   switch (s.screen) {
+    case "sell":
+    case "exchange":
+      trade(s, i);
+      return;
+    case "intro":
+      show(s, "paths");
+      return;
+    case "reward":
+      s.relics.push(s.offers[i]);
+      s.offers = [];
+      advance(s);
+      return;
     case "ambush":
       focusHand(s);
       return;
@@ -83,6 +108,16 @@ export function act(s: GameState, action: GameAction, rest = 0) {
       show(s, "result");
       return;
     case "result":
+      if (s.bonusLoot) {
+        delete s.bonusLoot;
+        s.message = ["Back room payout"];
+        reward(s, catalog[roll(s, catalog.length)]);
+        return;
+      }
+      if (s.offers.length) {
+        show(s, "reward");
+        return;
+      }
       advance(s);
       return;
     case "round":
@@ -111,6 +146,7 @@ export function act(s: GameState, action: GameAction, rest = 0) {
     show(s, "reveal");
     return;
   }
+  rescue(s, c);
   if (hand(c).total > 21) show(s, "reveal");
   else focusHand(s);
 }
