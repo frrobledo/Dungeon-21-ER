@@ -1,3 +1,4 @@
+import { events } from "../src/content/events";
 import { test, expect } from "vitest";
 import { Controller } from "../src/platform/input";
 import { Journal } from "../src/platform/storage";
@@ -83,4 +84,33 @@ test("all display rows fit the G2 canvas, including full inventory and shops", (
       expect(r.y + 38).toBeLessThanOrEqual(288);
     }
   }
+});
+test("play an expedition with gestures only, reopening at every decision", async () => {
+  const build = phone(),
+    a = build();
+  await a.input("Tap");
+  for (let n = 0; n < 1000; n++) {
+    const s = a.run!;
+    if (s.screen === "end") {
+      const b = build();
+      await b.load();
+      expect(b.view().lines.join(" ")).not.toContain("Continue");
+      expect(s.rounds).toBeGreaterThan(0);
+      return;
+    }
+    const b = build();
+    await b.load();
+    await b.input("Tap");
+    expect(b.view()).toEqual(a.view());
+    let target = 0;
+    if (s.screen === "fight") target = 1;
+    if (s.screen === "shop") target = s.stock.length + 1;
+    if (s.screen === "event") target = events[s.event].choices.length - 1;
+    if (s.screen === "replace") target = s.bag.length;
+    for (let k = 0; k < 8 && a.run!.cursor !== target; k++)
+      await a.input("Down");
+    expect(a.run!.cursor).toBe(target);
+    await a.input("Tap");
+  }
+  throw Error("Run did not reach a terminal state");
 });

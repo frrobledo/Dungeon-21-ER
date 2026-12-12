@@ -47,3 +47,40 @@ test("one item per turn, shield persists until hit, feather catches lethal damag
   expect(p.bag).toEqual(["small"]);
   expect(c.foe).toHaveLength(1);
 });
+test("smoke lowers only a legal final hand and leaves busted foes busted", () => {
+  const p: Player = { hp: 120, bag: ["smoke"], gold: 0, shield: false };
+  const c = deal({ rng: 10 }, 4, 35);
+  Object.assign(c, { hand: [9, 7], foe: [9, 9], attack: true });
+  use(p, c, 0);
+  resolve(p, c, 1, true);
+  expect([p.hp, c.hp]).toEqual([112, 8]);
+  c.foe = [9, 9, 1];
+  resolve(p, c, 1, true);
+  expect(p.hp).toBe(112);
+});
+test("potions respect the cap, ball reveals and coin replaces exactly one card", () => {
+  const p: Player = {
+    hp: 115,
+    bag: ["small", "large", "ball", "coin"],
+    gold: 0,
+    shield: false,
+  };
+  const c = deal({ rng: 31 }, 0, 20);
+  use(p, c, 0);
+  expect(p.hp).toBe(120);
+  delete c.used;
+  expect(use(p, c, 0)).toBe(false);
+  p.hp = 35;
+  use(p, c, 0);
+  expect(p.hp).toBe(80);
+  delete c.used;
+  c.deck = [9, 0];
+  use(p, c, 0);
+  expect(c.peek).toBe("A");
+  expect(c.deck.length).toBe(2);
+  const next = deal({ rng: 91 }, 1, 15);
+  next.deck = [9];
+  const first = next.hand[0];
+  use(p, next, 0);
+  expect(next.hand).toEqual([first, 9]);
+});

@@ -1,3 +1,4 @@
+import { floors } from "../src/content/floors";
 import { test, expect } from "vitest";
 import {
   routes,
@@ -42,4 +43,27 @@ test("simultaneous death loses without paying gold", () => {
   finish(s, true);
   expect(s.screen).toBe("end");
   expect(s.gold).toBe(0);
+});
+test("route weights and HP intervals hold across all floors", () => {
+  const s = start(12345);
+  for (s.floor = 1; s.floor <= 3; s.floor++) {
+    const f = floors[s.floor - 1];
+    const tally = { Combat: 0, Chest: 0, Shop: 0, Event: 0 };
+    for (let i = 0; i < 10000; i++) {
+      for (const r of routes(s)) tally[r.kind]++;
+      if (i < 100) {
+        encounter(s, (s.floor - 1) * 5);
+        expect(s.combat!.hp).toBeGreaterThanOrEqual(f.min);
+        expect(s.combat!.hp).toBeLessThanOrEqual(f.max);
+      }
+    }
+    const [a, b, c] = f.cut;
+    for (const [actual, weight] of [
+      [tally.Combat, a],
+      [tally.Event, b - a],
+      [tally.Chest, c - b],
+      [tally.Shop, 100 - c],
+    ])
+      expect(Math.abs(actual / 300 - weight)).toBeLessThan(1);
+  }
 });
