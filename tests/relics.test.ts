@@ -26,7 +26,7 @@ test("wild preserves totals and sleeve permits exactly two uses", () => {
   const n = c.deck.length;
   use(s, c, 0);
   expect(c.deck.length).toBe(n - 1);
-  expect(c.peek).toBeUndefined();
+  expect(c.peek).toBeTruthy();
   expect(use(s, c, 0)).toBe(false);
 });
 test("rescue works once per fight, including after reload", () => {

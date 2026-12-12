@@ -109,7 +109,8 @@ test("play an expedition with gestures only, reopening at every decision", async
     expect(b.view()).toEqual(a.view());
     let target = 0;
     if (s.screen === "fight") target = 1;
-    if (s.screen === "shop") target = s.stock.length + 1;
+    if (s.screen === "shop") target = s.stock.length + (s.refreshed ? 1 : 2);
+    if (s.screen === "pit") target = 5;
     if (s.screen === "event") target = events[s.event].choices.length - 1;
     if (s.screen === "replace") target = s.bag.length;
     for (let k = 0; k < 8 && a.run!.cursor !== target; k++)

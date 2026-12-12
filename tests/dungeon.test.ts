@@ -29,6 +29,7 @@ test("30 choices lead to exactly five mandatory bosses and a terminal win", () =
       advance(s);
       choices++;
     }
+    if (s.screen === "pit") act(s, { type: "select", index: 5 });
     expect(s.combat?.id).toBe(floors[floor - 1].chief);
     expect(s.screen).toBe("encounter");
     Object.assign(s.combat!, { hand: [0, 9], foe: [9, 9, 9], hp: 1 });

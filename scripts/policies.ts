@@ -1,4 +1,6 @@
 /** Visible-information strategies for npm run balance and gesture replay tests. */
+import { actions } from "../src/engine/actions";
+import { betReason } from "../src/engine/wager";
 import { monsters } from "../src/content/monsters";
 import { hand } from "../src/engine/poker";
 import { power } from "../src/engine/powers";
@@ -13,6 +15,10 @@ export type Policy = "Aggressive" | "Conservative" | "Adaptive" | "Avoidance";
 export function decide(s: GameState, policy: Policy): number {
   const c = s.combat!;
   switch (s.screen) {
+    case "pit":
+      return s.hp <= 110 && s.gold >= 80 ? 0 : 5;
+    case "bet":
+      return 0;
     case "reward": {
       if (policy !== "Adaptive") return 0;
       const order = [
@@ -83,6 +89,7 @@ export function decide(s: GameState, policy: Policy): number {
     }
     case "shop": {
       if (s.hp < 80 && affordable(s, s.stock.length)) return s.stock.length;
+      if (s.bag.length === 4) return actions(s).length - 1;
       for (const item of [
         "large",
         "feather",
@@ -98,7 +105,7 @@ export function decide(s: GameState, policy: Policy): number {
         const index = s.stock.indexOf(item);
         if (index >= 0 && affordable(s, index)) return index;
       }
-      return s.stock.length + 1;
+      return actions(s).length - 1;
     }
     case "replace":
       return s.bag.length;
@@ -108,7 +115,7 @@ export function decide(s: GameState, policy: Policy): number {
       if (
         s.screen === "fight" &&
         policy === "Adaptive" &&
-        !c.bet &&
+        !betReason(s, c) &&
         s.gold >= 10 &&
         total >= 19 &&
         power(c) !== "collector"

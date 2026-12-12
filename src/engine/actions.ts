@@ -10,7 +10,7 @@ export const services = [
   "Bribe the Dealer",
   "Walk away",
 ] as const;
-export const refreshEnabled = false;
+export const refreshEnabled = true;
 /** Ordered command identifiers for the reducer, display, gestures and bots. */
 export function actions(s: GameState): readonly string[] {
   switch (s.screen) {

@@ -83,70 +83,7 @@ export function hit(c: CombatState) {
   c.hand.push(c.deck.pop()!);
   delete c.peek;
 }
-/** Check turn limits, passive items and effects that would have no benefit. */
-export function usable(p: Player, c: CombatState, item: Item) {
-  return (
-    (!c.used || (has(p, "sleeve") && !c.second)) &&
-    !(item === "smoke" && c.forged) &&
-    !(item === "wild" && c.wild !== undefined) &&
-    !(item === "ace" && c.hand.at(-1)! % 13 === 0) &&
-    !(item === "ball" && c.peek) &&
-    item !== "feather" &&
-    !(item === "shield" && p.shield) &&
-    !((item === "small" || item === "large") && p.hp === maxHP)
-  );
-}
-/** Spend one eligible bag slot and apply its effect without ending the turn. */
-export function use(p: Player, c: CombatState, index: number) {
-  const item = p.bag[index];
-  if (!item || !usable(p, c, item)) return false;
-  p.bag.splice(index, 1);
-  if (c.used) c.second = item;
-  else c.used = item;
-  if (power(c) === "leech") {
-    if (!c.old && c.hp === c.max) c.armor = Math.min(6, c.armor + 3);
-    else c.hp = Math.min(c.max, c.hp + 3);
-  }
-  const half =
-    power(c) === "surgeon" && (c.old || c.hand.length < 3 || !hand(c).valid);
-  switch (item) {
-    case "smoke":
-      c.forged = true;
-      break;
-    case "ace":
-      c.changed = true;
-      c.hand[c.hand.length - 1] -= c.hand.at(-1)! % 13;
-      delete c.saved22;
-      break;
-    case "cut":
-      c.deck.pop();
-      delete c.peek;
-      break;
-    case "wild":
-      c.wild = c.hand.length - 1;
-      break;
-    case "small":
-      heal(p, half ? 10 : 20);
-      break;
-    case "large":
-      heal(p, half ? 22 : 45);
-      break;
-    case "shield":
-      p.shield = true;
-      break;
-    case "ball":
-      c.peek = rank(c.deck.at(-1)!);
-      break;
-    case "coin":
-      c.changed = true;
-      c.hand.pop();
-      delete c.saved22;
-      if (c.wild === c.hand.length) delete c.wild;
-      hit(c);
-      break;
-  }
-  return true;
-}
+export { use, usable } from "./consumables";
 /** Evaluate outgoing damage from a valid hand against the opposing action. */
 function damage(
   a: number,
@@ -201,6 +138,7 @@ export function resolve(p: Player, c: CombatState, attack: boolean, rest = 0) {
   if ((c.forged || c.used === "smoke") && b <= 21) b = Math.max(0, b - 5);
   c.final = b;
   let { taken, dealt } = duel(a, b, attack, c.attack, c.phase === 1, c.old);
+  if (c.doubleDown && h.valid && (a > b || b > 21)) dealt *= 2;
   const base = dealt,
     incoming = taken,
     tags: string[] = [];
@@ -214,6 +152,11 @@ export function resolve(p: Player, c: CombatState, attack: boolean, rest = 0) {
   }
   ({ taken, dealt } = modify(p, c, h, dealt, taken));
   taken = Math.max(0, taken - block - (c.extraBlock ?? 0));
+  if (taken && p.net) {
+    taken = Math.min(15, taken);
+    p.net = false;
+    tags.push("Net");
+  }
   const before = p.hp;
   if (
     !c.old &&

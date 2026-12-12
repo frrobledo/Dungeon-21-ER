@@ -6,7 +6,8 @@ import { roll } from "./random";
 import { events } from "../content/events";
 import { hit, use, needsCard, drawEnemy } from "./combat";
 import { hand } from "./poker";
-import { raise } from "./wager";
+import { prepareChief } from "./services";
+import { betReason, raise } from "./wager";
 import { advance, encounter, finish, focusHand, nextRound } from "./dungeon";
 import { buy, chest, choose, shop, trade, reward } from "./economy";
 import { show, type GameState } from "./state";
@@ -53,6 +54,26 @@ export function act(s: GameState, action: GameAction, rest = 0) {
   const i = action.index;
   if (!Number.isInteger(i) || i < 0 || i >= n) return;
   switch (s.screen) {
+    case "pit":
+      prepareChief(s, i);
+      return;
+    case "bet": {
+      const c = s.combat!;
+      if (i === 2) {
+        show(s, "fight", 4);
+        return;
+      }
+      if (!raise(s, i === 1)) return;
+      if (i === 0) {
+        focusHand(s);
+        return;
+      }
+      hit(c);
+      rescue(s, c);
+      c.playerAttack = hand(c).valid;
+      show(s, "reveal");
+      return;
+    }
     case "sell":
     case "exchange":
       trade(s, i);
@@ -86,6 +107,14 @@ export function act(s: GameState, action: GameAction, rest = 0) {
       else buy(s, i);
       return;
     case "replace":
+      if (s.purchase !== undefined) {
+        const order = s.purchase;
+        delete s.purchase;
+        delete s.loot;
+        show(s, "shop", order);
+        if (i < s.bag.length) buy(s, order, i);
+        return;
+      }
       if (i < s.bag.length) s.bag[i] = s.loot!;
       else s.message = ["Left the item behind"];
       delete s.loot;
@@ -117,7 +146,7 @@ export function act(s: GameState, action: GameAction, rest = 0) {
     }
     if (!use(s, c, i)) return;
   } else if (i === 4) {
-    raise(s);
+    if (!betReason(s, c) || !betReason(s, c, true)) show(s, "bet");
     return;
   } else if (i === 3) {
     show(s, "bag");

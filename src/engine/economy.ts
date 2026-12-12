@@ -1,3 +1,5 @@
+import { pay } from "./services";
+import { actions } from "./actions";
 import { enqueue } from "./chains";
 import { has, offer, relics } from "./relics";
 import { floors } from "../content/floors";
@@ -28,13 +30,28 @@ export function chest(s: GameState) {
   }
   if (type !== 0) reward(s, catalog[roll(s, catalog.length)]);
 }
-/** Draw three distinct products without replacement. */
-export function shop(s: GameState) {
-  const pool = [...catalog];
-  s.stock = Array.from(
-    { length: 3 },
-    () => pool.splice(roll(s, pool.length), 1)[0],
+/** Draw from two curated groups and an unrestricted remaining pool. */
+export function shop(s: GameState, refresh = false) {
+  const pool = catalog.filter(
+    (k) =>
+      !(refresh && ["feather", "large"].includes(k)) &&
+      !(s.contract === "Clean Hands" && k === "fake"),
   );
+  const groups = [
+    ["small", "large", "feather", "net", "shield", "elixir"],
+    ["dice", "switch", "wild", "ace", "cut", "queen", "ball", "coin"],
+    pool,
+  ];
+  s.stock = [];
+  for (const group of groups) {
+    const available = pool.filter(
+      (k) => group.includes(k) && !s.stock.includes(k),
+    );
+    s.stock.push(available[roll(s, available.length)]);
+  }
+  if (!refresh && !s.stock.some((k) => price(s, k) <= s.gold))
+    s.stock[1] = "ball";
+  s.refreshed = refresh;
   show(s, "shop");
 }
 /** Compute the final displayed and charged price for an item or full heal. */
@@ -43,22 +60,41 @@ export function price(s: GameState, item?: Item) {
     (item ? items[item].price : 40) * (has(s, "purse") ? 0.8 : 1),
   );
 }
-/** Return whether the player can afford and carry a product or full heal. */
-export function affordable(s: GameState, i: number) {
-  return i === s.stock.length
-    ? s.hp < maxHP && s.gold >= price(s)
-    : !!s.stock[i] && s.bag.length < capacity && s.gold >= price(s, s.stock[i]);
+/** Return a precise disabled reason for the selected command. */
+export function shopReason(s: GameState, i: number) {
+  const command = actions(s)[i];
+  if (command === "Leave") return "";
+  if (command === "Heal" && s.hp === maxHP) return "Full HP";
+  const need = (command === "Refresh" ? 40 : price(s, s.stock[i])) - s.gold;
+  return need > 0 ? "Need " + need + " more C" : "";
 }
-/** Debit a purchase once and remove purchased stock. */
-export function buy(s: GameState, i: number) {
+/** Check purchase funds without excluding possible replacements. */
+export function affordable(s: GameState, i: number) {
+  return i >= 0 && i < actions(s).length - 1 && !shopReason(s, i);
+}
+/** Hold full-bag orders until confirmation and charge exactly once. */
+export function buy(s: GameState, i: number, swap?: number) {
   if (!affordable(s, i)) return;
-  const item = s.stock[i],
-    cost = price(s, item);
-  s.gold -= cost;
-  s.spent += cost;
-  if (item) s.bag.push(...s.stock.splice(i, 1));
-  else heal(s, maxHP);
-  s.cursor = s.stock.length + 1;
+  if (actions(s)[i] === "Refresh") {
+    pay(s, 40);
+    shop(s, true);
+    return;
+  }
+  const item = s.stock[i];
+  if (item && s.bag.length === capacity && swap === undefined) {
+    s.purchase = i;
+    s.loot = item;
+    show(s, "replace");
+    return;
+  }
+  pay(s, price(s, item));
+  if (item) {
+    s.stock.splice(i, 1);
+    if (swap === undefined) s.bag.push(item);
+    else s.bag[swap] = item;
+  } else heal(s, maxHP);
+  show(s, "shop");
+  s.cursor = actions(s).length - 1;
 }
 /** Check payment before consuming random numbers or allowing a sacrifice. */
 export function allowed(s: GameState, o: Option) {

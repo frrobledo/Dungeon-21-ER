@@ -33,18 +33,53 @@ export const items = {
   },
   ace: {
     name: "Ace Up Your Sleeve",
-    price: 35,
+    price: 30,
     effect: "Turn the last card into an ace of its suit.",
   },
   cut: {
     name: "Cut the Deck",
     price: 15,
-    effect: "Discard the next card without drawing.",
+    effect: "Discard next, then see the following card.",
   },
   wild: {
     name: "Wild Joker",
-    price: 30,
+    price: 20,
     effect: "Wild last card for combos only. Total stays the same.",
+  },
+  dice: {
+    name: "Loaded Dice",
+    price: 30,
+    effect: "Bring a 2-6 to the top of the deck.",
+  },
+  sand: {
+    name: "Pocket Sand",
+    price: 25,
+    effect: "Cancel flat foe damage bonuses this round.",
+  },
+  fake: {
+    name: "Counterfeit Chip",
+    price: 20,
+    effect: "Place a free opening Raise.",
+  },
+  queen: {
+    name: "Marked Queen",
+    price: 35,
+    effect: "Last card becomes a queen of its suit.",
+  },
+  net: {
+    name: "Safety Net",
+    price: 40,
+    effect: "Cap next hit at 15 before Insurance.",
+  },
+  switch: {
+    name: "The Switch",
+    price: 45,
+    effect: "Swap your last card for the visible enemy card.",
+  },
+  elixir: {
+    name: "Cursed Elixir",
+    price: 15,
+    effect: "Heal 30. Lose 10% of chips, rounded up.",
   },
 } satisfies Record<string, ItemDefinition>;
 export type Item = keyof typeof items;

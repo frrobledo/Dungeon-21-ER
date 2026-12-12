@@ -64,7 +64,10 @@ export class Controller {
         size = positions(s);
       const next = structuredClone(s);
       if (delta) next.cursor = (s.cursor + size + delta) % size;
-      else if (g === "Double" && ["bag", "sell", "exchange"].includes(s.screen))
+      else if (
+        g === "Double" &&
+        ["bag", "sell", "exchange", "bet", "swap"].includes(s.screen)
+      )
         act(next, { type: "select", index: n - 1 });
       else if (g === "Double" || s.cursor === n) {
         // Each earlier action was saved before display. Pause only changes the overlay.

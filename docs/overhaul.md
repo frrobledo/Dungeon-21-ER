@@ -29,3 +29,7 @@ src/engine/routes.ts consumes weighted categories without repeating identities. 
 The internal review in src/content/review.ts flags Widow, Surgeon and Leech for rework, plus Dice, Guard, Brass and Knight for review. Keep IDs stable. Future one-for-one candidates only include Magician (switch), Accountant (draw fee), Doppelgänger (copy combo), Undertaker (bust growth), Smuggler (speed reward), Silent Dealer (two open cards), Usurer (loan), Locksmith (21 breaks armor), Suspicious Dealer (item reaction) and Clockmaker (time pressure).
 
 Run `npm test -- powers relics dungeon economy` for routes, events, public counters and chained loot.
+
+## Transactions
+
+src/engine/services.ts limits the pre-chief Pit Stop to one service on IV and V. src/engine/economy.ts holds a full-bag order until a slot is chosen. A refresh costs 40 and excludes Second Chance and Royal Reserve. src/engine/consumables.ts explains eligibility and applies a selected item. `terms(s,c,double)` in src/engine/wager.ts gives the displayed and settled stake and prize. Raise uses 10/25 or 20/50 in V. Double Down costs 25 and locks a one-card Attack for a gross 50 and twice base on a win. Test with `npm test -- commerce economy poker`.

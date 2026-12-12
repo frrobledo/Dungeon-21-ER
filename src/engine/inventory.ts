@@ -4,6 +4,8 @@ export const maxHP = 120,
   capacity = 4;
 export interface Player {
   relics?: Relic[];
+  contract?: import("./state").Contract;
+  spent?: number;
   floor?: number;
   cycle?: number;
   hp: number;

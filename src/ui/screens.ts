@@ -1,3 +1,8 @@
+import { actions, services, bets } from "../engine/actions";
+import { betReason, terms } from "../engine/wager";
+import { prices, pitReason, descriptions } from "../engine/services";
+import { shopReason } from "../engine/economy";
+import { reason } from "../engine/consumables";
 import { hallRules, eliteRules } from "../engine/routes";
 import { risks } from "../content/review";
 import { explain } from "../engine/receipt";
@@ -84,24 +89,42 @@ export function page(s: GameState): Page {
           choice("Enter", 0) + "  " + choice("Pause", 1),
         ],
       };
-    case "sell":
-      return list(
-        "Sell",
-        ...s.bag.map((k, j) =>
-          choice(
-            items[k].name + " " + Math.floor(items[k].price / 2) + " C",
-            j,
+    case "sell": {
+      const k = s.bag[i];
+      return {
+        stats,
+        detail: k ? items[k].effect : "Return to the pawn shop.",
+        lines: [
+          "Sell " + s.bag.length + "/4",
+          ...s.bag.map((k, j) =>
+            choice(
+              items[k].name + " " + Math.floor(items[k].price / 2) + " C",
+              j,
+            ),
           ),
-        ),
-        choice("Back", s.bag.length),
-        choice("Pause", s.bag.length + 1),
-      );
+          choice("Back", s.bag.length),
+        ],
+      };
+    }
     case "exchange":
-      return list(
-        "Exchange",
-        ...s.relics.map((k, j) => choice(relics[k][0], j)),
-        choice("Back", s.relics.length),
-      );
+    case "swap": {
+      const k = s.relics[i];
+      return {
+        stats,
+        detail: k ? relics[k][1] : "Keep your current relics.",
+        lines: [
+          s.exchangeKind === "altar"
+            ? "Sacrifice"
+            : s.screen === "swap"
+              ? "Replace relic"
+              : "Exchange",
+          ...[
+            ...s.relics.map((k, j) => choice(relics[k][0], j)),
+            choice("Back", s.relics.length),
+          ].slice(Math.max(0, i - 4), Math.max(0, i - 4) + 5),
+        ],
+      };
+    }
     case "reward": {
       const relic = s.offers[i] ?? s.offers[0];
       return {
@@ -215,39 +238,109 @@ export function page(s: GameState): Page {
       };
     }
     case "shop":
-      return list(
-        "Cashier",
-        ...s.stock.map((k, j) =>
-          mark(
-            items[k].name + "   " + price(s, k) + " C",
-            j,
-            i,
-            affordable(s, j),
+    case "pit": {
+      const pit = s.screen === "pit",
+        cmd = actions(s),
+        k = s.stock[i],
+        off = Math.max(0, i - 4);
+      const disabled = pit ? pitReason(s, i) : shopReason(s, i);
+      const info = pit
+        ? descriptions[i]
+        : k
+          ? items[k].effect + (s.bag.length === 4 ? " Choose a swap." : "")
+          : cmd[i] === "Heal"
+            ? "Restore all HP."
+            : cmd[i] === "Refresh"
+              ? "Three new items. No revive or Royal Reserve. Once per visit."
+              : "Leave the table.";
+      return {
+        stats,
+        detail: info + " " + disabled,
+        lines: [
+          (pit ? "Pit Stop" : "Cashier") +
+            " " +
+            s.bag.length +
+            "/4 " +
+            (i + 1) +
+            "/" +
+            cmd.length,
+          ...cmd
+            .map((label, j) => {
+              const it = s.stock[j],
+                n = pit
+                  ? prices[j]
+                  : label === "Refresh"
+                    ? 40
+                    : label === "Leave"
+                      ? 0
+                      : price(s, it);
+              return mark(
+                (pit
+                  ? services[j]
+                  : it
+                    ? items[it].name
+                    : label === "Heal"
+                      ? "Full Heal"
+                      : label) + (n ? " " + n + " C" : ""),
+                j,
+                i,
+                !(pit ? pitReason(s, j) : shopReason(s, j)),
+              );
+            })
+            .slice(off, off + 5),
+        ],
+      };
+    }
+    case "bet": {
+      const t = terms(s, c!, i === 1);
+      return {
+        stats,
+        detail:
+          i === 2
+            ? "Return to your hand."
+            : "Stake " +
+              t.stake +
+              " C. Win pays " +
+              t.prize +
+              " C. " +
+              (i
+                ? "Draw one and attack. Double base on win."
+                : "Keep playing.") +
+              " " +
+              betReason(s, c!, i === 1),
+        lines: [
+          "Opening bet",
+          ...bets.map((v, j) =>
+            mark(v, j, i, j === 2 || !betReason(s, c!, j === 1)),
           ),
-        ),
-        mark(
-          "Full heal " + price(s) + " C",
-          s.stock.length,
-          i,
-          affordable(s, s.stock.length),
-        ),
-        choice("Leave", s.stock.length + 1),
-        choice("Pause", s.stock.length + 2),
-      );
-    case "replace":
-      return list(
-        "Loot",
-        "Take " + items[s.loot!].name + "?",
-        ...s.bag.map((k, j) => choice("Swap " + items[k].name, j)),
-        choice("Discard new item", s.bag.length),
-      );
+        ],
+      };
+    }
+    case "replace": {
+      const k = s.bag[i],
+        it = items[s.loot!];
+      return {
+        stats,
+        detail:
+          it.effect +
+          (k
+            ? " Replace " + items[k].name + ": " + items[k].effect
+            : " Keep your bag."),
+        lines: [
+          it.name +
+            (s.purchase !== undefined ? " " + price(s, s.loot) + " C" : ""),
+          ...s.bag.map((x, j) => choice(items[x].name, j)),
+          choice(
+            s.purchase !== undefined ? "Cancel" : "Discard new item",
+            s.bag.length,
+          ),
+        ],
+      };
+    }
     case "bag": {
       const item = s.bag[i];
       const detail = item
-        ? items[item].effect +
-          (item === "feather" || usable(s, c!, item)
-            ? ""
-            : " Unavailable this round.")
+        ? items[item].effect + " " + reason(s, c!, item)
         : "Return to play. Item limit " +
           (has(s, "sleeve") ? 2 : 1) +
           " per round.";
@@ -305,7 +398,7 @@ export function page(s: GameState): Page {
               const a =
                 ((j === 0 && h.total === 21) ||
                 (j === 3 && !s.bag.length) ||
-                (j === 4 && (m.legacy || m.bet || s.gold < 10))
+                (j === 4 && betReason(s, m) && betReason(s, m, true))
                   ? "-"
                   : "") + v;
               return i === j ? "[" + a + "]" : a;
@@ -323,7 +416,8 @@ export function page(s: GameState): Page {
           : s.message;
       return list(
         s.screen === "round" ? "Round" : "Result",
-        ...details.slice(0, 5),
+        ...details.slice(0, s.found ? 4 : 5),
+        ...(s.found ? [items[s.found].effect] : []),
         choice(s.screen === "round" ? "Next round" : "Continue", 0) +
           "   " +
           choice("Pause", 1),

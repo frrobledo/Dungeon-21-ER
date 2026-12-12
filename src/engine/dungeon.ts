@@ -59,6 +59,7 @@ export function encounter(
   s: GameState,
   id: number,
   elite?: DungeonNode["elite"],
+  prep?: number,
 ) {
   const f = floors[s.floor - 1];
   s.combat = deal(
@@ -76,8 +77,11 @@ export function encounter(
   c.elite = elite;
   c.plating = elite === "Armored" ? 8 : 0;
   if (elite === "Wealthy") c.hp = c.max += 10;
+  if (prep === 4) c.hp -= 6;
+  c.read = prep === 1;
+  c.sleeve = prep === 2;
   prepare(s, c);
-  if (has(s, "deck")) s.combat.peek = rank(s.combat.deck.at(-1)!);
+  if (c.read || has(s, "deck")) s.combat.peek = rank(s.combat.deck.at(-1)!);
   show(s, "encounter");
 }
 /** Start the next round without resetting enemy health or behavior. */
@@ -94,6 +98,8 @@ export function nextRound(s: GameState) {
   s.combat.bet = c.bet;
   s.combat.legacy = c.legacy;
   prepare(s, s.combat, c);
+  if (c.read && s.combat.turn === 2)
+    s.combat.peek = rank(s.combat.deck.at(-1)!);
   focusHand(s);
 }
 /** Advance exactly once after a noncombat reward or a defeated monster. */
@@ -109,7 +115,8 @@ export function advance(s: GameState) {
     s.step = 1;
   } else s.step++;
   if (s.step > floors[s.floor - 1].steps) {
-    encounter(s, floors[s.floor - 1].chief);
+    if (s.floor >= 4) show(s, "pit", 5);
+    else encounter(s, floors[s.floor - 1].chief);
     return;
   }
   s.paths = routes(s);
@@ -137,10 +144,13 @@ export function finish(s: GameState, attack: boolean, rest = 0) {
     result.tags.push("Natural +5C");
   }
   if (c.bet === "open") {
-    const win = payout(hand(c).total, c.final!, c.phase === 1);
+    const stake = c.stake ?? 10,
+      win = payout(hand(c).total, c.final!, c.phase === 1, stake, c.prize);
+    if (win > stake) s.stats.wins++;
+    else if (win < stake || !win) s.stats.losses++;
     earn(s, win);
     c.bet = "closed";
-    s.message[0] += " C" + (win - 10 >= 0 ? "+" : "") + (win - 10);
+    s.message[0] += " C" + (win - stake >= 0 ? "+" : "") + (win - stake);
   }
   if (!s.hp) {
     show(s, "end");
