@@ -6,7 +6,8 @@
     "test": "vitest run",
     "dev": "vite",
     "build": "tsc --noEmit && vite build --base=./",
-    "bundle": "npm run build && evenhub pack app.json dist --sdk-ver 0.0.16 -o Dungeon21.ehpk"
+    "bundle": "npm run build && evenhub pack app.json dist --sdk-ver 0.0.16 -o Dungeon21.ehpk",
+    "balance": "BALANCE=1 vitest run scripts/balance.test.ts --disableConsoleIntercept"
   },
   "keywords": [],
   "author": "",

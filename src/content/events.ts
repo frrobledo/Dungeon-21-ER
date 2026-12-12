@@ -24,16 +24,16 @@ export const events: Story[] = [
     choices: [
       { label: "Give 15 HP for 35 G", blood: 15, outcomes: [{ gold: 35 }] },
       { label: "Search the altar", outcomes: [{ gold: 10 }, { fight: true }] },
-      leave,
+      { label: "Face the keeper", outcomes: [{ fight: true }] },
     ],
   },
   {
     name: "Old Shrine",
     line: "Warm ashes glow in a bowl.",
     choices: [
-      { label: "Pray", outcomes: [{ hp: 14 }, { hp: 6 }] },
+      { label: "Pray", outcomes: [{ hp: 14 }, { fight: true }] },
       { label: "Steal the bowl", outcomes: [{ gold: 25 }, { fight: true }] },
-      leave,
+      { label: "Challenge the priest", outcomes: [{ fight: true }] },
     ],
   },
   {
@@ -50,8 +50,8 @@ export const events: Story[] = [
     line: "A torn bag lies by a lantern.",
     choices: [
       { label: "Open the bag", outcomes: [{ item: "small" }, { fight: true }] },
-      { label: "Light the lantern", outcomes: [{ hp: 8 }] },
-      leave,
+      { label: "Light the lantern", outcomes: [{ hp: 8 }, { fight: true }] },
+      { label: "Avenge the scout", outcomes: [{ fight: true }] },
     ],
   },
   {
@@ -69,7 +69,7 @@ export const events: Story[] = [
     choices: [
       { label: "Force the gate", blood: 8, outcomes: [{ item: "shield" }] },
       { label: "Call out", outcomes: [{ fight: true }, { gold: 12 }] },
-      leave,
+      { label: "Open the gate", outcomes: [{ fight: true }] },
     ],
   },
   {
@@ -80,7 +80,7 @@ export const events: Story[] = [
         label: "Reach in",
         outcomes: [{ hp: -12 }, { item: "feather" }, { fight: true }],
       },
-      leave,
+      { label: "Hunt the brood", outcomes: [{ fight: true }] },
     ],
   },
   {
@@ -106,7 +106,7 @@ export const events: Story[] = [
     line: "Violet spores fill the air.",
     choices: [
       { label: "Gather spores", outcomes: [{ item: "smoke" }, { hp: -6 }] },
-      leave,
+      { label: "Fight the swarm", outcomes: [{ fight: true }] },
     ],
   },
   {
@@ -114,8 +114,8 @@ export const events: Story[] = [
     line: "A purse hangs over a pit.",
     choices: [
       { label: "Jump", outcomes: [{ gold: 28 }, { hp: -10 }] },
-      { label: "Search the steps", outcomes: [{ gold: 4 }] },
-      leave,
+      { label: "Search the steps", outcomes: [{ gold: 4 }, { fight: true }] },
+      { label: "Challenge the guard", outcomes: [{ fight: true }] },
     ],
   },
   {

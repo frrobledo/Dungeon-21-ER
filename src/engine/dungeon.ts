@@ -53,7 +53,12 @@ export function encounter(s: GameState, id: number) {
   s.combat = deal(
     s,
     id,
-    id % 5 === 4 ? f.boss : f.min + roll(s, f.max - f.min + 1),
+    id % 5 === 4
+      ? f.boss
+      : f.min +
+          Math.floor(
+            Math.pow(roll(s, 10000) / 10000, 1 / s.floor) * (f.max - f.min + 1),
+          ),
   );
   focusHand(s);
 }
