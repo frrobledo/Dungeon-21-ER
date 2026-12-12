@@ -49,7 +49,10 @@ export class Journal<T> {
     const data = await Promise.all(
       slots.map((key) => this.store.getLocalStorage(key)),
     );
-    const best = data.map(decode<T>).filter(v=>v!==undefined).sort((a, b) => b.revision - a.revision)[0];
+    const best = data
+      .map(decode<T>)
+      .filter((v) => v !== undefined)
+      .sort((a, b) => b.revision - a.revision)[0];
     if (!best && data.some(Boolean)) throw Error("Unreadable save");
     this.revision = best?.revision ?? 0;
     return best?.state;

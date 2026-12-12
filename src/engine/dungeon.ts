@@ -1,0 +1,110 @@
+import { floors } from "../content/floors";
+import { monsters } from "../content/monsters";
+import { roll } from "./random";
+import { deal, resolve } from "./combat";
+import { score } from "./blackjack";
+import { heal, maxHP } from "./inventory";
+import { show, type GameState, type DungeonNode } from "./state";
+/** Sample each path separately, allowing duplicate kinds and enemies. */
+export function routes(s: GameState): DungeonNode[] {
+  const [combat, event, chest] = floors[s.floor - 1].cut;
+  return Array.from({ length: 3 }, () => {
+    const n = roll(s, 100);
+    if (n < combat)
+      return { kind: "Combat", id: (s.floor - 1) * 5 + roll(s, 4) };
+    if (n < event) return { kind: "Event", id: roll(s, 12) };
+    return { kind: n < chest ? "Chest" : "Shop", id: 0 };
+  });
+}
+/** Create a clean first floor and its persisted initial choice set. */
+export function start(seed: number): GameState {
+  const s: GameState = {
+    seed,
+    rng: seed >>> 0 || 1,
+    hp: maxHP,
+    gold: 0,
+    shield: false,
+    bag: ["small"],
+    floor: 1,
+    step: 1,
+    paths: [],
+    screen: "paths",
+    cursor: 0,
+    stock: [],
+    message: [],
+    event: 0,
+    won: false,
+    kills: 0,
+    rounds: 0,
+    earned: 0,
+    spent: 0,
+  };
+  s.paths = routes(s);
+  return s;
+}
+/** Focus Attack on a natural or drawn 21 without committing it. */
+export function focusHand(s: GameState) {
+  show(s, "fight", score(s.combat!.hand) === 21 ? 1 : 0);
+}
+/** Enter a selected fight with floor-specific health or the fixed boss total. */
+export function encounter(s: GameState, id: number) {
+  const f = floors[s.floor - 1];
+  s.combat = deal(
+    s,
+    id,
+    id % 5 === 4 ? f.boss : f.min + roll(s, f.max - f.min + 1),
+  );
+  focusHand(s);
+}
+/** Start the next round without resetting enemy health or behavior. */
+export function nextRound(s: GameState) {
+  const c = s.combat!;
+  s.combat = deal(s, c.id, c.hp, c.max, c.defenses);
+  focusHand(s);
+}
+/** Advance exactly once after a noncombat reward or a defeated monster. */
+export function advance(s: GameState) {
+  const boss = (s.combat?.id ?? -1) % 5 === 4;
+  delete s.combat;
+  s.stock = [];
+  s.message = [];
+  if (boss) {
+    s.floor++;
+    s.step = 1;
+  } else s.step++;
+  if (s.step > floors[s.floor - 1].steps) {
+    encounter(s, s.floor * 5 - 1);
+    return;
+  }
+  s.paths = routes(s);
+  show(s, "paths");
+}
+/** Grant gold and track lifetime earnings separately from available funds. */
+export function earn(s: GameState, gold: number) {
+  s.gold += gold;
+  s.earned += gold;
+}
+/** Resolve the locked action once and expose a receipt before advancing. */
+export function finish(s: GameState, attack: boolean, rest = 0) {
+  const c = s.combat!;
+  s.rounds++;
+  s.message = resolve(s, c, s.floor, attack, rest);
+  if (!s.hp) {
+    show(s, "end");
+    return;
+  }
+  if (c.hp) {
+    show(s, "round");
+    return;
+  }
+  s.kills++;
+  const boss = c.id % 5 === 4;
+  const gold = boss
+    ? 30 * s.floor
+    : Math.round(10 * monsters[c.id].difficulty * floors[s.floor - 1].rate);
+  earn(s, gold);
+  const restored = heal(s, boss ? maxHP : 12);
+  s.message.push("Victory! +" + gold + " G   +" + restored + " HP");
+  s.won = boss && s.floor === 3;
+  show(s, s.won ? "end" : "result");
+}
