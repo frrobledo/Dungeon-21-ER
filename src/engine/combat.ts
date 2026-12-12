@@ -1,0 +1,146 @@
+import { shuffle, score, rank } from "./blackjack";
+import { intent } from "./enemy-ai";
+import { harm, heal, maxHP, type Player } from "./inventory";
+import type { Stream } from "./random";
+import type { Item } from "../content/items";
+export interface CombatState {
+  id: number;
+  hp: number;
+  max: number;
+  deck: number[];
+  hand: number[];
+  foe: number[];
+  attack: boolean;
+  stand: number;
+  defenses: number;
+  used?: Item;
+  peek?: string;
+}
+/** Start another round, carrying forward only enemy health and defense streak. */
+export function deal(
+  s: Stream,
+  id: number,
+  hp: number,
+  max = hp,
+  defenses = 0,
+): CombatState {
+  const deck = shuffle(s);
+  return {
+    id,
+    hp,
+    max,
+    deck,
+    hand: [deck.pop()!, deck.pop()!],
+    foe: [deck.pop()!],
+    ...intent(s, id, hp, max, defenses),
+  };
+}
+/** Draw one card and clear any preview of the top card. */
+export function hit(c: CombatState) {
+  c.hand.push(c.deck.pop()!);
+  delete c.peek;
+}
+/** Check turn limits, passive items and effects that would have no benefit. */
+export function usable(p: Player, c: CombatState, item: Item) {
+  return (
+    !c.used &&
+    item !== "feather" &&
+    !(item === "shield" && p.shield) &&
+    !((item === "small" || item === "large") && p.hp === maxHP)
+  );
+}
+/** Spend one eligible bag slot and apply its effect without ending the turn. */
+export function use(p: Player, c: CombatState, index: number) {
+  const item = p.bag[index];
+  if (!item || !usable(p, c, item)) return false;
+  p.bag.splice(index, 1);
+  c.used = item;
+  switch (item) {
+    case "small":
+      heal(p, 20);
+      break;
+    case "large":
+      heal(p, 45);
+      break;
+    case "shield":
+      p.shield = true;
+      break;
+    case "ball":
+      c.peek = rank(c.deck.at(-1)!);
+      break;
+    case "coin":
+      c.hand.pop();
+      hit(c);
+      break;
+    // Smoke is applied after drawing so it cannot undo a monster bust.
+  }
+  return true;
+}
+/** Evaluate outgoing damage from a valid hand against the opposing action. */
+function damage(a: number, b: number, attack: boolean, opposes: boolean) {
+  if (!attack) return 0;
+  if (b > 21) return a;
+  if (!opposes) return a > b ? Math.round(a / 4) : 0;
+  return Math.round(a * (a === b ? 1 : a > b ? 1.5 : 0.5));
+}
+/** Compute simultaneous damage, with a single compulsory counter on player bust. */
+export function duel(
+  a: number,
+  b: number,
+  attack: boolean,
+  enemyAttack: boolean,
+  counter: number,
+) {
+  if (a > 21) return { taken: counter, dealt: 0 };
+  return {
+    taken: b > 21 ? 0 : damage(b, a, enemyAttack, attack),
+    dealt: damage(a, b, attack, enemyAttack),
+  };
+}
+/** Finish the enemy hand and update both participants. Return a readable receipt. */
+export function resolve(
+  p: Player,
+  c: CombatState,
+  floor: number,
+  attack: boolean,
+  rest = 0,
+) {
+  const a = score(c.hand);
+  if (a <= 21) while (score(c.foe) < c.stand) c.foe.push(c.deck.pop()!);
+  let b = score(c.foe);
+  if (c.used === "smoke" && b <= 21) b = Math.max(0, b - 5);
+  const { taken, dealt } = duel(
+    a,
+    b,
+    attack,
+    c.attack,
+    6 + floor * 2 + (c.id % 5 === 4 ? 3 : 0),
+  );
+  const before = p.hp,
+    enemy = c.hp;
+  const revived = harm(p, taken);
+  c.hp = Math.max(0, c.hp - dealt);
+  // Optional recovery is used only by the balance experiment.
+  if (rest && a <= 21 && b <= 21 && !attack && !c.attack) {
+    heal(p, rest);
+    c.hp = Math.min(c.max, c.hp + rest);
+  }
+  const title =
+    a > 21
+      ? "Bust! Counterattack"
+      : b > 21
+        ? "Enemy bust!"
+        : (attack ? "Attack" : "Defend") +
+          " " +
+          a +
+          " vs " +
+          (c.attack ? "Attack" : "Defend") +
+          " " +
+          b;
+  return [
+    title,
+    revived
+      ? "Feather! Revived at 25 HP"
+      : "You -" + (before - p.hp) + " HP   Foe -" + (enemy - c.hp) + " HP",
+  ];
+}
